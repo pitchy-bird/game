@@ -8,7 +8,7 @@ export const engine = process.env.BROWSER || 'chromium'; // or webkit (Safari), 
 // window.__mode: 'follow' plays the target note, 'silent' plays nothing, a number plays that MIDI note.
 export const fakeMic = () => {
   window.__mode = 'follow';
-  navigator.mediaDevices.getUserMedia = async () => {
+  MediaDevices.prototype.getUserMedia = async () => { // WebKit forgets a method set on navigator.mediaDevices
     const ac = new AudioContext();
     const osc = ac.createOscillator();
     osc.type = 'sawtooth';

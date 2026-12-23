@@ -228,7 +228,7 @@ const scenarios = {
   },
 
   async 'microphone refused'() {
-    const refuse = () => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; };
+    const refuse = () => { MediaDevices.prototype.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; };
     const { context, page } = await app.open(PHONE, { mic: refuse });
     await page.click('[data-id="open"]');
     await primary(page);
