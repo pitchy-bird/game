@@ -4,7 +4,7 @@ export const STRINGS = {
     continue: 'Davam et', dailyGoal: 'Bugünkü hədəf', gates: 'keçid', days: 'gün', goalDone: 'Hədəf tamamlandı!', stars: 'ulduz',
     week: ['B.e', 'Ç.a', 'Ç', 'C.a', 'C', 'Ş', 'B'], tools: 'Alətlər', path: 'Uçuş yolu', locked: 'Əvvəlki dərsdə 1 ulduz qazan',
     greet: 'Salam! Mən sənin səsinlə uçuram. Başlayaq?', greetBack: 'Səni görməyə şadam! Bu gün də uçaq?', greetStreak: 'Əla! {n} gündür ara vermirsən!', greetDone: 'Bugünkü hədəf hazırdır. Sən əlasan!',
-    tapMe: ['Notanı uzun saxla, daha düz uçuram.', 'Kamanı sakit və düz çək.', 'Əvvəl dinlə, sonra çal.', 'Səhv etmək olar, belə öyrənirik!', 'Skripkan yoxdursa, oxuya da bilərsən.', 'Hər gün 5 dəqiqə möcüzə yaradır.'],
+    tapMe: ['Notanı uzun saxla, daha düz uçuram.', 'Kamanı sakit və düz çək.', 'Əvvəl dinlə, sonra çal.', 'Səhv etmək olar, belə öyrənirik!', 'Kaman hələ çətindirsə, simi barmağınla dart.', 'Skripkan yoxdursa, oxuya da bilərsən.', 'Hər gün 5 dəqiqə möcüzə yaradır.'],
     privacy: 'Mikrofon səsi yalnız bu cihazda işlənir. Heç nə yazılmır və göndərilmir.', privacyLink: 'Məxfilik',
     // tools
     tuner: 'Kökləmə', hold: 'Uzun nota', quiz: 'Nota oyunu', metronome: 'Metronom', bpm: 'dəqiqədə vurğu', wardrobe: 'Geyimlər', awards: 'Nailiyyətlər', report: 'Həftəlik hesabat',
@@ -48,7 +48,7 @@ export const STRINGS = {
     continue: 'Continue', dailyGoal: "Today's goal", gates: 'gates', days: 'days', goalDone: 'Goal reached!', stars: 'stars',
     week: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], tools: 'Tools', path: 'Flight path', locked: 'Earn 1 star in the previous lesson',
     greet: 'Hi! Your sound makes me fly. Shall we start?', greetBack: 'Good to see you! Ready to fly today?', greetStreak: 'Wow! {n} days without a break!', greetDone: "Today's goal is done. You are a star!",
-    tapMe: ['Hold the note long and I fly straighter.', 'Keep your bow slow and straight.', 'Listen first, then play.', "Mistakes are fine, that's how we learn!", 'No violin nearby? You can sing too.', 'Five minutes a day work wonders.'],
+    tapMe: ['Hold the note long and I fly straighter.', 'If the bow is still hard, pluck the string with your finger.', 'Keep your bow slow and straight.', 'Listen first, then play.', "Mistakes are fine, that's how we learn!", 'No violin nearby? You can sing too.', 'Five minutes a day work wonders.'],
     privacy: 'Microphone audio is processed on this device only. Nothing is recorded or sent.', privacyLink: 'Privacy',
     tuner: 'Tuner', hold: 'Long note', quiz: 'Note quiz', metronome: 'Metronome', bpm: 'beats per minute', wardrobe: 'Outfits', awards: 'Awards', report: 'Weekly report',
     settings: 'Settings', language: 'Language', names: 'Note names', solfege: 'Do Re Mi', letters: 'C D E', level: 'Difficulty', easy: 'Easy', medium: 'Medium', hard: 'Hard',
