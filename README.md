@@ -8,9 +8,11 @@ A violin intonation game for young beginners: play or sing a note and the bird f
 
 - Real-time pitch detection (YIN) with room-noise calibration, a cents meter and a tolerance per level
 - 16 lessons in four worlds: strings, scales, songs that keep their rhythm, endless flight
-- Practice mode in which the gate waits for the note; staff, string and finger shown for every note
+- Practice mode in which the gate waits for the note; every note is shown on the fingerboard or the staff, with its string and finger
 - Tools: violin tuner, long-note balloon, ear and note-reading quizzes, metronome, a lesson built from tricky notes
-- Stars, daily goal, day streak, awards, bird outfits, weekly report for parents
+- A composer for the child's own songs, playable like any lesson
+- Player profiles for siblings or pupils, and a code that moves progress to another device
+- Stars, a medal per difficulty level, daily goal, day streak, awards, bird outfits, weekly report for parents
 - Azerbaijani and English; Do Re Mi or C D E; A = 440, 441 or 442 Hz
 - Installable web app that works offline; Android build through Capacitor
 
@@ -32,9 +34,9 @@ CI also installs the APK on an Android emulator and plays it (`tests/android.mjs
 | --- | --- |
 | `js/pitch.js`, `js/notes.js`, `js/audio.js` | pitch detection, note maths, microphone and sounds |
 | `js/game.js`, `js/lessons.js` | simulation, levels, lessons |
-| `js/storage.js`, `js/rewards.js` | progress, statistics, awards, outfits |
+| `js/storage.js`, `js/profiles.js`, `js/rewards.js` | progress, statistics, player profiles, awards, outfits |
 | `js/home.js`, `js/play.js`, `js/panels.js` | home, a round of the game, dialogs |
-| `js/tools.js`, `js/quiz.js`, `js/metronome.js` | practice tools |
+| `js/tools.js`, `js/quiz.js`, `js/metronome.js`, `js/composer.js` | practice tools, own songs |
 | `js/render.js`, `js/bird.js`, `js/staff.js` | drawing |
 | `js/app.js`, `js/ui.js`, `js/mic.js`, `js/main.js` | shared state, screens and dialogs, microphone flow, entry point |
 | `sw.js` | offline cache (bump `VERSION` when files change) |

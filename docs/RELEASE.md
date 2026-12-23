@@ -36,10 +36,12 @@ Mac, Xcode və Apple Developer hesabı lazımdır: `npm i -D @capacitor/ios`, `n
 Pitchy Bird skripkaya yeni başlayan uşaqlar üçün oyundur. Notanı çal və ya oxu, quş həmin hündürlüyə uçsun!
 
 • 16 dərs: açıq simlər, ilk barmaqlar, qammalar, tanış mahnılar və sonsuz uçuş
-• Hər notanın not yazısı, simi və barmağı göstərilir
+• Hər notanın qrifdəki yeri, not yazısı, simi və barmağı göstərilir
+• Öz mahnını yaz və onunla uç
 • Məşq rejimi: boru uşağı gözləyir, uduzmaq yoxdur
 • Skripka kökləyicisi, metronom, uzun nota məşqi, qulaq və not oxuma oyunları
-• Ulduzlar, gündəlik hədəf, nailiyyətlər və quş üçün geyimlər
+• Ulduzlar, medallar, gündəlik hədəf, nailiyyətlər və quş üçün geyimlər
+• Bir cihazda bir neçə uşaq: hərənin öz nəticələri olur
 • Valideyn üçün həftəlik hesabat
 • Azərbaycan və ingilis dillərində, Do Re Mi və ya C D E
 
@@ -51,10 +53,12 @@ Pitchy Bird skripkaya yeni başlayan uşaqlar üçün oyundur. Notanı çal və 
 Pitchy Bird is a game for young violin beginners. Play or sing the note and the bird flies to it!
 
 • 16 lessons: open strings, first fingers, scales, familiar songs and endless flight
-• See every note on the staff, with its string and finger
+• See every note on the fingerboard and the staff, with its string and finger
+• Write your own song and fly through it
 • Practice mode: the gate waits for the child, nobody loses
 • Violin tuner, metronome, long-note exercise, ear and note-reading quizzes
-• Stars, daily goal, awards and outfits for the bird
+• Stars, medals, daily goal, awards and outfits for the bird
+• Several children on one device, each with their own progress
 • Weekly report for parents
 • English and Azerbaijani, Do Re Mi or C D E
 
