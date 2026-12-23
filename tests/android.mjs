@@ -44,6 +44,18 @@ async function shot(name) {
   for (const line of png.toString('base64').match(/.{1,3000}/g)) console.log(`shot:${name}:${line}`);
 }
 const foreground = async () => (await sh('dumpsys activity activities')).split('\n').find((l) => /ResumedActivity/.test(l)) || '';
+/** Presses a key. A frozen launcher's "isn't responding" window would swallow it, so that app is closed first. */
+async function press(key) {
+  for (let i = 0; i < 20; i++) {
+    const frozen = (await sh('dumpsys window windows')).match(/Application Not Responding: ([\w.]+)/)?.[1];
+    if (!frozen) break;
+    assert.notEqual(frozen, PKG, 'the game itself stopped responding');
+    note(`closing ${frozen}, which stopped responding`);
+    await sh(`am force-stop ${frozen}`);
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  await sh(`input keyevent KEYCODE_${key}`);
+}
 /** Waits until another app is in front; slow emulators need many seconds for that. */
 async function away() {
   for (let i = 0; i < 40; i++) {
@@ -89,7 +101,7 @@ try {
   step = 'back button leaves a tool';
   await page.click('[data-tool="metronome"]');
   await page.waitForSelector('#metroToggle');
-  await sh('input keyevent KEYCODE_BACK');
+  await press('BACK');
   await page.waitForSelector('#home', { state: 'visible' });
 
   step = 'a lesson with a synthetic violin';
@@ -106,12 +118,12 @@ try {
   note(`fps in game: ${fps}; score ${await page.textContent('#score')}`);
 
   step = 'back button pauses, home button closes the microphone';
-  await sh('input keyevent KEYCODE_BACK');
+  await press('BACK');
   await page.waitForSelector('#sheet', { state: 'visible' });
   assert.match(await foreground(), new RegExp(PKG));
   await primary();
   await page.evaluate(() => { window.__seen = []; for (const [on, e] of [[document, 'visibilitychange'], [window, 'pitchy-away'], [window, 'pitchy-back']]) on.addEventListener(e, () => window.__seen.push(e + (e[0] === 'v' ? ':' + document.visibilityState : ''))); });
-  await sh('input keyevent KEYCODE_HOME');
+  await press('HOME');
   await away();
   await sh(`am start -W -n ${PKG}/.MainActivity`);
   await page.waitForFunction(() => !document.hidden && window.__seen.includes('pitchy-back'), null, { polling: 500 });
@@ -122,7 +134,7 @@ try {
 
   step = 'back on the home screen leaves the app';
   await page.waitForTimeout(500);
-  await sh('input keyevent KEYCODE_BACK');
+  await press('BACK');
   await away();
   assert.deepEqual(errors, []);
   note('ANDROID OK');
