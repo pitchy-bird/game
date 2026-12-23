@@ -127,8 +127,9 @@ test('a note still counts when the bow also touches the next open string', () =>
     const f = detectNote(mix(n, open, 0.6), SR, midi);
     assert.ok(Math.abs(centsOff(f, midi)) < 20, `${n} with ${open}: ${f}`);
   }
+  assert.ok(Math.abs(centsOff(detectNote(mix('D5', 'D4', 0.4), SR, parseNote('D5')), parseNote('D5'))) < 20); // an octave above the open string
   // Wrong playing stays wrong: the open string alone, both open strings, a neighbouring finger.
-  for (const [n, sound] of [['E4', tone.cache.D4], ['E4', mix('D4', 'A4', 0.8)], ['F#4', mix('G4', 'A4', 0.5)], ['B4', mix('A4', 'E5', 0.8)], ['C#5', mix('C5', 'E5', 0.5)]]) {
+  for (const [n, sound] of [['E4', tone.cache.D4], ['D5', tone.cache.D4], ['A5', tone.cache.A4], ['E4', mix('D4', 'A4', 0.8)], ['F#4', mix('G4', 'A4', 0.5)], ['B4', mix('A4', 'E5', 0.8)], ['C#5', mix('C5', 'E5', 0.5)]]) {
     const f = detectNote(sound, SR, parseNote(n));
     assert.ok(f < 0 || Math.abs(centsOff(f, parseNote(n))) > 60, `${n}: ${f}`);
   }
