@@ -1,5 +1,5 @@
 // Microphone capture, calibration and the reference tone.
-import { detectPitch, rms, MIN_HZ, LOW_VOICE_HZ, gateFromNoise, PitchTracker, EchoGuard } from './pitch.js';
+import { detectPitch, detectNote, rms, MIN_HZ, LOW_VOICE_HZ, gateFromNoise, PitchTracker, EchoGuard } from './pitch.js';
 import { nearestOctave } from './notes.js';
 
 let ctx = null;
@@ -67,15 +67,17 @@ export async function calibrate(ms = 1800) {
 
 /**
  * Current stable frequency in Hz, or -1.
- * With `octaveOf` (a MIDI note) any octave counts, so low voices can sing along.
+ * `aim` is the MIDI note the player is asked for; it helps when the bow touches a second string.
+ * With `anyOctave` the note counts in every octave, so low voices can sing along.
  */
-export function readPitch(octaveOf = null) {
+export function readPitch(aim = null, anyOctave = false) {
   if (!analyser) return -1;
   analyser.getFloatTimeDomainData(buf);
-  const raw = detectPitch(buf, ctx.sampleRate, { gate: gate ?? 0.01, minHz: octaveOf === null ? MIN_HZ : LOW_VOICE_HZ });
-  if (isMuted()) { echo.hear(raw, performance.now()); return -1; }
-  const freq = tracker.push(raw);
-  return freq > 0 && octaveOf !== null ? nearestOctave(freq, octaveOf) : freq;
+  const options = { gate: gate ?? 0.01, minHz: anyOctave ? LOW_VOICE_HZ : MIN_HZ };
+  if (isMuted()) { echo.hear(detectPitch(buf, ctx.sampleRate, options), performance.now()); return -1; }
+  const single = aim === null || anyOctave;
+  const freq = tracker.push(single ? detectPitch(buf, ctx.sampleRate, options) : detectNote(buf, ctx.sampleRate, aim, options));
+  return freq > 0 && anyOctave && aim !== null ? nearestOctave(freq, aim) : freq;
 }
 
 // Overtones of a soft bowed string: also audible on small phone speakers.

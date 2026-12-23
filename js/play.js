@@ -129,7 +129,7 @@ function frame(now) {
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
   renderer.adapt(now - last);
   last = now;
-  const freq = audio.readPitch(settings.anyOctave && game.target ? game.target.note : null);
+  const freq = audio.readPitch(game.target?.note, settings.anyOctave);
   if (countdown > 0) {
     countdown -= dt;
     if (countdown <= 1 && game.target && game.target !== lastTarget) aim(game.target); // hear the first note just before take-off

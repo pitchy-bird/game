@@ -12,7 +12,7 @@ import * as audio from './audio.js';
 const TUNED_CENTS = 5;
 
 /** Opens the tool screen; tick(dt, freq) runs every frame until the player leaves. */
-export function openTool(title, html, { tick = null, onLeave = null, octaveOf = () => null } = {}) {
+export function openTool(title, html, { tick = null, onLeave = null, aim = () => null, anyOctave = false } = {}) {
   let raf = 0;
   let last = performance.now();
   show('tool', {
@@ -32,7 +32,7 @@ export function openTool(title, html, { tick = null, onLeave = null, octaveOf = 
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     raf = requestAnimationFrame(loop); // first, so tick() may leave the screen
-    tick(dt, audio.readPitch(octaveOf()));
+    tick(dt, audio.readPitch(aim(), anyOctave));
   };
   raf = requestAnimationFrame(loop);
 }
@@ -54,6 +54,7 @@ export const openTuner = () => withMic(() => {
     <div class="card dial" id="dial"><div class="dial-note" id="dialNote">—</div><div class="meter big-meter"><i id="dialNeedle" class="off"></i></div><div class="dial-cents" id="dialCents">&nbsp;</div><p id="dialHint" aria-live="polite">${t('silent')}</p></div>
     <button class="btn wide" id="hearString">🔊 ${t('playString')}</button>
     <p class="note">⚠️ ${t('tunerSafe')}</p>`, {
+    aim: () => chosen,
     tick(dt, freq) {
       const has = freq > 0;
       const midi = has ? freqToMidi(freq) : 0;
@@ -129,7 +130,8 @@ export const openHold = () => withMic(() => {
       <div class="hold-time" id="holdTime">0.0</div><p id="holdHint"></p><small id="holdBest"></small></div>
     <button class="btn primary wide" id="holdAgain" hidden>${t('holdAgain')}</button>`, {
     onLeave() { if (!done) attempt(false); },
-    octaveOf: () => (settings.anyOctave ? note : null),
+    aim: () => note,
+    anyOctave: settings.anyOctave,
     tick(dt, freq) {
       if (done || audio.isMuted()) return;
       const cents = freq > 0 ? centsOff(freq, note) : null;

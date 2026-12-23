@@ -1,5 +1,5 @@
 // YIN pitch detector plus a small tracker that removes jitter and octave glitches.
-import { freqToMidi, midiToFreq } from './notes.js';
+import { freqToMidi, midiToFreq, centsOff, fingering, STRINGS_MIDI } from './notes.js';
 
 export const MIN_HZ = 150;
 export const MAX_HZ = 1100;
@@ -11,6 +11,7 @@ export function rms(buf) {
   return Math.sqrt(s / buf.length);
 }
 
+const REST = 0.3; // share of the sound that must remain after a string is taken out
 let scratch = new Float32Array(0);
 
 export function detectPitch(buf, sampleRate, { gate = 0.01, threshold = 0.15, minHz = MIN_HZ } = {}) {
@@ -75,6 +76,62 @@ export class PitchTracker {
     this.value = midiToFreq(next);
     return this.value;
   }
+}
+
+let rest = new Float32Array(0);
+
+/** Removes one steady tone and its overtones (x[n] - x[n - period]); returns what is left. */
+function without(buf, period) {
+  const whole = Math.floor(period);
+  const part = period - whole;
+  const n = buf.length - whole - 1;
+  if (rest.length !== n) rest = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const j = i + 1; // j + whole is "now", j and j - 1 are one period earlier
+    rest[i] = buf[j + whole] - buf[j] * (1 - part) - buf[j - 1] * part;
+  }
+  return rest;
+}
+
+/** Loudness of without(), estimated from every fifth sample. */
+function remainder(buf, period) {
+  const whole = Math.floor(period);
+  const part = period - whole;
+  let sum = 0;
+  let count = 0;
+  for (let i = whole + 1; i < buf.length; i += 5, count++) {
+    const x = buf[i] - buf[i - whole] * (1 - part) - buf[i - whole - 1] * part;
+    sum += x * x;
+  }
+  return Math.sqrt(sum / count);
+}
+
+/**
+ * Like detectPitch, but forgives the commonest slip of beginners: the bow also touches the next open string.
+ * If the plain result is not the expected note, each neighbouring open string is taken out of the sound
+ * and the remainder is listened to again. Only a remainder that really is the expected note counts.
+ */
+export function detectNote(buf, sampleRate, midi, options = {}) {
+  const plain = detectPitch(buf, sampleRate, options);
+  if (plain > 0 && Math.abs(centsOff(plain, midi)) < 100) return plain;
+  const level = rms(buf);
+  if (level < (options.gate ?? 0.01)) return plain;
+  const at = STRINGS_MIDI.indexOf(fingering(midi).string);
+  for (const string of [STRINGS_MIDI[at - 1], STRINGS_MIDI[at + 1]]) {
+    if (!string || string === midi) continue;
+    // The string may be a little out of tune: take the period that removes the most.
+    let best = null;
+    let least = Infinity;
+    for (let cents = -30; cents <= 30; cents += 10) {
+      const period = sampleRate / midiToFreq(string + cents / 100);
+      const left = remainder(buf, period);
+      if (left < least) { least = left; best = period; }
+    }
+    if (least < level * REST) continue; // it was only the open string
+    const freq = detectPitch(without(buf, best), sampleRate, { ...options, gate: 0 });
+    if (freq > 0 && Math.abs(centsOff(freq, midi)) < 100) return freq;
+  }
+  return plain;
 }
 
 /**

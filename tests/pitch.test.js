@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detectPitch, PitchTracker, EchoGuard, gateFromNoise } from '../js/pitch.js';
+import { detectPitch, detectNote, PitchTracker, EchoGuard, gateFromNoise } from '../js/pitch.js';
 import { parseNote, midiToFreq, noteName, centsOff, fingering, staffPosition, setTuning, nearestOctave } from '../js/notes.js';
 
 const SR = 48000;
@@ -117,4 +117,19 @@ test('the echo guard learns the delay of the app\'s own note', () => {
   g.begin(440, 9000); // headphones: nothing comes back
   g.hear(-1, 9400);
   assert.equal(g.lag, 300);
+});
+
+test('a note still counts when the bow also touches the next open string', () => {
+  const mix = (a, b, share) => tone(midiToFreq(parseNote(a))).map((v, i) => v + share * tone.cache[b][i]);
+  tone.cache = Object.fromEntries(['G3', 'D4', 'A4', 'E5'].map((n) => [n, tone(midiToFreq(parseNote(n)) * 1.004)])); // 7 cents sharp
+  for (const [n, open] of [['A3', 'D4'], ['B3', 'D4'], ['E4', 'A4'], ['F#4', 'A4'], ['G4', 'A4'], ['A4', 'D4'], ['B4', 'E5'], ['D5', 'E5'], ['F#5', 'A4']]) {
+    const midi = parseNote(n);
+    const f = detectNote(mix(n, open, 0.6), SR, midi);
+    assert.ok(Math.abs(centsOff(f, midi)) < 20, `${n} with ${open}: ${f}`);
+  }
+  // Wrong playing stays wrong: the open string alone, both open strings, a neighbouring finger.
+  for (const [n, sound] of [['E4', tone.cache.D4], ['E4', mix('D4', 'A4', 0.8)], ['F#4', mix('G4', 'A4', 0.5)], ['B4', mix('A4', 'E5', 0.8)], ['C#5', mix('C5', 'E5', 0.5)]]) {
+    const f = detectNote(sound, SR, parseNote(n));
+    assert.ok(f < 0 || Math.abs(centsOff(f, parseNote(n))) > 60, `${n}: ${f}`);
+  }
 });
