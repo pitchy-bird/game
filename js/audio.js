@@ -24,7 +24,7 @@ export const forgetCalibration = () => { gate = null; };
 
 function context() {
   ctx ||= new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume(); // also 'interrupted' on iOS
   return ctx;
 }
 

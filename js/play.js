@@ -182,6 +182,7 @@ function finish() {
   const g = game;
   const record = !g.practice && !lesson.extra && g.score > (state.best[lesson.id] || 0);
   const before = store.totalStars(state);
+  const goalBefore = store.goalReached(state);
   const fresh = store.recordGame(state, g);
   const gifts = newRewards(before, store.totalStars(state));
   persist();
@@ -189,7 +190,8 @@ function finish() {
   setTarget(null);
   const good = g.won || !lesson.notes;
   if (settings.sound) audio.playNotes((good ? [72, 76, 79, 84] : [67, 62]).map(midiToFreq), 0.22, 0.25);
-  if (g.stars === 3 || gifts.length) confetti();
+  const goal = !goalBefore && store.goalReached(state);
+  if (g.stars === 3 || gifts.length || goal) confetti();
   const weak = store.weakNotes(state).map((w) => label(w.midi)).join(', ');
   const next = lesson.extra || !lesson.notes || !g.stars ? null : LESSONS[LESSONS.indexOf(lesson) + 1];
   const actions = [[t('menu'), nav.home]];
@@ -198,10 +200,11 @@ function finish() {
   if (next) actions.push([`${next.icon} ${t('next')}`, () => { lesson = next; intro(); }, true]);
   const title = !lesson.notes ? 'flightOver' : !g.won ? 'lose' : g.practice ? 'practiceDone' : 'win';
   const tip = !g.won && lesson.notes ? 'tipPractice' : !g.practice && lesson.notes && !lesson.extra && g.stars < 3 ? 'tipStars' : null;
-  modal(`<div class="big stars-${g.stars}">${g.practice || lesson.extra ? '🧘' : good ? starText(g.stars) : ''}</div>
+  modal(`<div class="big stars-${g.stars}">${g.practice ? '🧘' : good ? starText(g.stars) : ''}</div>
     <canvas class="mascot" data-mood="${good ? 'sing' : 'sad'}"></canvas>
     <h2>${t(title)}</h2>
     <dl class="tiles"><div><dt>${t('score')}</dt><dd>${g.score}</dd></div><div><dt>${t('cleared')}</dt><dd>${g.cleared}${lesson.notes ? '/' + g.total : ''}</dd></div><div><dt>${t('inTune')}</dt><dd>${g.precise}</dd></div></dl>
+    ${goal ? `<p class="gift">🎉 ${t('dailyGoal')}: <b>${t('goalDone')}</b></p>` : ''}
     ${record ? `<p class="gift">🏅 <b>${t('record')}</b></p>` : ''}
     ${gifts.map((r) => `<p class="gift">🎁 ${t('newReward')} <b>${local(r)}</b></p>`).join('')}
     ${fresh.map((a) => `<p class="gift">${a.icon} ${t('newAward')} <b>${local(a)}</b></p>`).join('')}

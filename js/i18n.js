@@ -34,6 +34,9 @@ export const STRINGS = {
     wardrobeHow: 'Ulduz topla, yeni geyimlər aç!', colors: 'Rəng', outfits: 'Geyim', need: '{n} ⭐ lazımdır',
     noStats: 'Hələ çətin nota yoxdur.', tricky: 'Çətin notalar', trickyWhy: 'Ən çox səhv etdiyin notalardan dərs',
     reportFor: 'Valideyn və müəllim üçün. Məlumat yalnız bu cihazdadır.', minutes: 'dəqiqə', active: 'məşq günü', accuracy: 'dəqiqlik', perDay: 'Günlər üzrə məşq (dəqiqə)', lastWeek: 'Keçən həftə', reportEmpty: 'Bu həftə hələ məşq olmayıb.', thisWeek: 'Son 7 gün',
+    // own songs
+    mySongs: 'Mənim mahnılarım', mySong: 'Mahnım', newSong: 'Yeni mahnı', composer: 'Mahnı yaz', composerHow: 'Hər sıra bir simdir: Sol, Re, Lya, Mi. Notaya toxun, mahnıya əlavə olunsun.', songName: 'Mahnının adı', noteLength: 'Notanın uzunluğu (vurğu)', songEmpty: 'Hələ nota yoxdur', undo: 'Sonuncunu sil', remove: 'sil', save: 'Yadda saxla', saved: 'yadda saxlandı',
+    songCode: 'Mahnının kodu', songCodeWhy: 'Kopyalayıb başqasına göndər və ya aldığın kodu bura yapışdır.', songBad: 'Kod düzgün deyil. Nümunə: D4 E4 F#4:2', songLong: 'Mahnı çox uzundur', songsFull: 'Ən çox 20 mahnı saxlamaq olar', songDelete: 'Mahnını sil', songDeleteSure: 'Bu mahnı silinsin?', edit: 'Dəyiş', notesWord: 'nota',
     // tutorial
     tut: [['Salam! Mən Pitçiyəm', 'Məni düymə yox, sənin səsin uçurur. Skripka çal və ya oxu!'], ['Yuxarı nota, yuxarı uçuş', 'İncə səsdə qalxıram, qalın səsdə enirəm. Borunun üstündəki notanı çal, içindən keçim.'], ['Ulduz topla', 'Dəqiq notalar ulduz gətirir. Ulduzlar yeni dərslər və geyimlər açır.']],
     skip: 'Keç', start: 'Başlayaq!',
@@ -64,6 +67,8 @@ export const STRINGS = {
     wardrobeHow: 'Collect stars to unlock new looks!', colors: 'Colour', outfits: 'Outfit', need: '{n} ⭐ needed',
     noStats: 'No tricky notes yet.', tricky: 'Tricky notes', trickyWhy: 'A lesson made of the notes you miss most',
     reportFor: 'For parents and teachers. The data stays on this device.', minutes: 'minutes', active: 'practice days', accuracy: 'accuracy', perDay: 'Practice per day (minutes)', lastWeek: 'Week before', reportEmpty: 'No practice yet this week.', thisWeek: 'Last 7 days',
+    mySongs: 'My songs', mySong: 'My song', newSong: 'New song', composer: 'Write a song', composerHow: 'Each row is one string: G, D, A, E. Tap a note to add it to the song.', songName: 'Song name', noteLength: 'Note length (beats)', songEmpty: 'No notes yet', undo: 'Remove the last one', remove: 'remove', save: 'Save', saved: 'saved',
+    songCode: 'Song code', songCodeWhy: 'Copy it to share the song, or paste a code you received.', songBad: 'This code is not right. Example: D4 E4 F#4:2', songLong: 'The song is too long', songsFull: 'You can keep up to 20 songs', songDelete: 'Delete song', songDeleteSure: 'Delete this song?', edit: 'Edit', notesWord: 'notes',
     tut: [["Hi! I'm Pitchy", 'No buttons here: your sound makes me fly. Play the violin or sing!'], ['High note, high flight', 'I go up with high sounds and down with low ones. Play the note on the gate and I fly through.'], ['Collect stars', 'Notes in tune earn stars. Stars open new lessons and outfits.']],
     skip: 'Skip', start: "Let's go!",
   },

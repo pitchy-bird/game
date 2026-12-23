@@ -1,5 +1,5 @@
 // Lessons (scales and public-domain melodies), worlds and difficulty levels.
-import { parseNote } from './notes.js';
+import { parseNote, noteName } from './notes.js';
 
 /** "D4 A4:2" → notes with their length in beats (1 when omitted). */
 function seq(text) {
@@ -42,6 +42,42 @@ export function weakLesson(midis, random = Math.random) {
   }
   return { id: 'weak', world: 'steps', icon: '🎯', notes, beats: notes.map(() => 1), extra: true, az: 'Çətin notalar', en: 'Tricky notes' };
 }
+
+/* ---------- the player's own songs ---------- */
+
+export const SONG_MIN = 3;
+export const SONG_MAX = 64;
+export const SONGS_MAX = 20;
+const LOWEST = 55; // G3, the open G string
+const HIGHEST = 83; // B5, fourth finger on the E string
+const okNote = (n) => Number.isInteger(n) && n >= LOWEST && n <= HIGHEST;
+const okBeat = (b) => typeof b === 'number' && b >= 0.25 && b <= 8;
+
+/** Names end up in the page, so keep them short and free of markup. */
+export const cleanName = (name) => String(name ?? '').replace(/[<>&"'`]/g, '').trim().slice(0, 24);
+
+/** [[62, 1], [64, 2]] → "D4 E4:2", the format used to pass songs on. */
+export const songCode = (items) => items.map(([n, b]) => noteName(n) + (b === 1 ? '' : ':' + b)).join(' ');
+
+/** Reads a song code; null when anything in it is wrong. */
+export function parseSong(code) {
+  try {
+    const { notes, beats } = seq(code.trim().replace(/♯/g, '#').split(/[\s,]+/).map((p) => p[0]?.toUpperCase() + p.slice(1)).join(' '));
+    if (notes.length < SONG_MIN || notes.length > SONG_MAX || !notes.every(okNote) || !beats.every(okBeat)) return null;
+    return notes.map((n, i) => [n, beats[i]]);
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps only well-formed songs from saved data. */
+export const cleanSongs = (songs) => songs
+  .filter((s) => s && typeof s.id === 'string' && /^my-[a-z0-9]+$/.test(s.id) && Array.isArray(s.notes) && Array.isArray(s.beats)
+    && s.notes.length === s.beats.length && s.notes.length >= SONG_MIN && s.notes.length <= SONG_MAX && s.notes.every(okNote) && s.beats.every(okBeat))
+  .map((s) => ({ id: s.id, name: cleanName(s.name) || '🎼', notes: s.notes, beats: s.beats }))
+  .slice(0, SONGS_MAX);
+
+export const songLesson = (song) => ({ id: song.id, world: 'songs', icon: '🎼', notes: song.notes, beats: song.beats, extra: true, az: song.name, en: song.name });
 
 // gap: opening height in semitones; speed: world units per second; spacing: distance between gates;
 // tolerance: how many cents off still counts as in tune.

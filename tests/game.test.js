@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { STRINGS } from '../js/i18n.js';
 import { Game, TOP, BOTTOM, BIRD_R } from '../js/game.js';
-import { LESSONS, LEVELS, WORLDS, rangeFor, weakLesson } from '../js/lessons.js';
+import { LESSONS, LEVELS, WORLDS, rangeFor, weakLesson, parseSong, songCode, songLesson, cleanSongs } from '../js/lessons.js';
 import { midiToFreq } from '../js/notes.js';
 import { load, save, recordGame, recordNote, recordPractice, weakNotes, defaults, currentStreak, totalStars, weekSummary, awardNew } from '../js/storage.js';
 import { newRewards } from '../js/rewards.js';
@@ -179,4 +179,16 @@ test('the offline list names every app file', () => {
 test('both languages have the same texts', () => {
   assert.deepEqual(Object.keys(STRINGS.az).sort(), Object.keys(STRINGS.en).sort());
   for (const [key, value] of Object.entries(STRINGS.az)) if (Array.isArray(value)) assert.equal(value.length, STRINGS.en[key].length, key);
+});
+
+test('own songs: codes round-trip, bad input is refused, saved data is cleaned', () => {
+  const items = [[62, 1], [66, 0.5], [83, 2]];
+  assert.equal(songCode(items), 'D4 F#4:0.5 B5:2');
+  assert.deepEqual(parseSong(' d4, f#4:0.5\n b5:2 '), items);
+  for (const bad of ['', 'D4 E4', 'D4 E4 H4', 'D4 E4 C6', 'D4 E4 F4:99', 'D4 E4 F4:x', 'D4 E4 F3', Array(70).fill('D4').join(' ')]) assert.equal(parseSong(bad), null, bad);
+  const song = { id: 'my-1', name: '<b>Lay "lay"</b>', notes: [62, 64, 66], beats: [1, 1, 2] };
+  const cleaned = cleanSongs([song, null, { ...song, id: '" onclick="' }, { ...song, notes: [1, 2, 3] }, { ...song, beats: [1] }]);
+  assert.deepEqual(cleaned.map((s) => s.name), ['bLay lay/b']);
+  const g = play(new Game({ lesson: songLesson(cleaned[0]) }));
+  assert.ok(g.won && g.stars === 3);
 });

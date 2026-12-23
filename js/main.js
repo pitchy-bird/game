@@ -8,10 +8,13 @@ import { openTuner, openHold } from './tools.js';
 import { openQuiz } from './quiz.js';
 import { openMetronome } from './metronome.js';
 import { openSettings, openAwards, openWardrobe, openReport, openTutorial, openTricky } from './panels.js';
+import { openComposer, openSong } from './composer.js';
 import { onMicLost } from './audio.js';
 
 nav.start = startLesson;
 nav.refresh = renderHome;
+nav.newSong = () => openComposer();
+nav.openSong = openSong;
 nav.home = () => {
   cancelMic();
   show('home');

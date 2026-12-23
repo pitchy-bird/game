@@ -72,6 +72,24 @@ function world(w, current) {
   return section;
 }
 
+function mySongs() {
+  const section = document.createElement('section');
+  section.className = 'world';
+  section.style.setProperty('--w', '#b8336a');
+  section.innerHTML = `<h3><span>🎼 ${t('mySongs')}</span></h3><div class="songs"></div>`;
+  const add = (icon, name, open, id) => {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.dataset.song = id;
+    b.textContent = `${icon} ${name}`;
+    b.onclick = open;
+    section.lastChild.append(b);
+  };
+  for (const song of state.songs) add('🎵', song.name, () => nav.openSong(song), song.id);
+  add('➕', t('newSong'), () => nav.newSong(), 'new');
+  return section;
+}
+
 export function renderHome() {
   document.documentElement.lang = settings.lang;
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
@@ -89,7 +107,7 @@ export function renderHome() {
   const current = nextLesson();
   $('continueBtn').textContent = `${t(state.games ? 'continue' : 'start')} ${current.icon} ${local(current)}`;
   $('continueBtn').onclick = () => nav.start(current);
-  $('lessons').replaceChildren(...WORLDS.map((w) => world(w, current)));
+  $('lessons').replaceChildren(...WORLDS.map((w) => world(w, current)), mySongs());
   $('tools').setAttribute('aria-label', t('tools'));
   $('tools').replaceChildren(...nav.tools.map(([id, icon, open]) => {
     const b = document.createElement('button');
