@@ -93,7 +93,7 @@ test('hold freezes the bird; position stays in bounds', () => {
 test('every lesson note is inside its visible range and violin range', () => {
   for (const l of LESSONS) {
     const { lo, hi } = rangeFor(l);
-    for (const n of l.notes || l.pool) assert.ok(n > lo && n < hi && n >= 55 && n <= 76, `${l.id} ${n}`);
+    for (const n of l.notes || l.pool) assert.ok(n > lo && n < hi && n >= 55 && n <= 83, `${l.id} ${n}`);
   }
 });
 

@@ -13,9 +13,9 @@ function tone(freq, { n = 2048, sr = SR, harmonics = [1, 0.8, 0.5, 0.3], amp = 0
     harmonics.reduce((s, h, k) => s + h * Math.sin((2 * Math.PI * freq * (k + 1) * i) / sr), 0) * (amp / total) + rnd() * noise);
 }
 
-test('every semitone G3..E5 is within 5 cents, at 44.1 and 48 kHz', () => {
+test('every semitone G3..B5 is within 5 cents, at 44.1 and 48 kHz', () => {
   for (const sr of [44100, 48000])
-    for (let m = parseNote('G3'); m <= parseNote('E5'); m++) {
+    for (let m = parseNote('G3'); m <= parseNote('B5'); m++) {
       const f = detectPitch(tone(midiToFreq(m), { sr }), sr);
       assert.ok(Math.abs(centsOff(f, m)) < 5, `${noteName(m)} @${sr}: got ${f}`);
     }
