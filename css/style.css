@@ -205,6 +205,7 @@ footer a { color: var(--blue); }
 .actions.top .btn { padding: 12px 6px; }
 .players { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
 .players .chip { background: var(--pale); }
+.players .chip small { margin-left: 4px; white-space: nowrap; color: inherit; }
 .players .chip[aria-pressed="true"] { background: var(--blue); color: #fff; box-shadow: 0 4px 0 var(--navy); }
 .inline { display: flex; gap: 8px; }
 .setting { display: block; }
