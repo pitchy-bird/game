@@ -12,6 +12,7 @@ export function rms(buf) {
 }
 
 const REST = 0.3; // share of the sound that must remain after a string is taken out
+const OCTAVE = 2.6;
 let scratch = new Float32Array(0);
 
 export function detectPitch(buf, sampleRate, { gate = 0.01, threshold = 0.15, minHz = MIN_HZ } = {}) {
@@ -107,6 +108,30 @@ function remainder(buf, period) {
 }
 
 /**
+ * The low string alone has strong odd overtones; when the note an octave higher really sounds, the even ones win.
+ * Returns the higher note then, otherwise `low`. OCTAVE is just above what recordings of single open strings reach.
+ */
+function upperOctave(buf, sampleRate, midi, low, options) {
+  const half = sampleRate / low / 2;
+  const whole = Math.floor(half);
+  const part = half - whole;
+  const n = buf.length - whole - 1;
+  if (rest.length !== n) rest = new Float32Array(n);
+  let odd = 0;
+  let even = 0;
+  for (let i = 0; i < n; i++) {
+    const now = buf[i + 1 + whole];
+    const before = buf[i + 1] * (1 - part) + buf[i] * part;
+    odd += (now - before) ** 2;
+    rest[i] = now + before;
+    even += rest[i] ** 2;
+  }
+  if (even < OCTAVE ** 2 * odd) return low;
+  const freq = detectPitch(rest, sampleRate, { ...options, gate: 0 });
+  return freq > 0 && Math.abs(centsOff(freq, midi)) < 100 ? freq : low;
+}
+
+/**
  * Like detectPitch, but forgives the commonest slip of beginners: the bow also touches the next open string.
  * If the plain result is not the expected note, each neighbouring open string is taken out of the sound
  * and the remainder is listened to again. Only a remainder that really is the expected note counts.
@@ -117,6 +142,8 @@ export function detectNote(buf, sampleRate, midi, options = {}) {
   const level = rms(buf);
   if (level < (options.gate ?? 0.01)) return plain;
   const at = STRINGS_MIDI.indexOf(fingering(midi).string);
+  // Third finger: the note is an octave above the lower open string, so both share all overtones.
+  if (plain > 0 && STRINGS_MIDI[at - 1] === midi - 12 && Math.abs(centsOff(plain, midi - 12)) < 60) return upperOctave(buf, sampleRate, midi, plain, options);
   for (const string of [STRINGS_MIDI[at - 1], STRINGS_MIDI[at + 1]]) {
     if (!string || string === midi) continue;
     // The string may be a little out of tune: take the period that removes the most.
