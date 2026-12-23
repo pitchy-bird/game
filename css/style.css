@@ -197,6 +197,14 @@ footer a { color: var(--blue); }
 .setting small { color: var(--soft); }
 .seg { display: flex; gap: 6px; margin: 6px 0; }
 .seg button { flex: 1; }
+.actions.top { margin-top: 6px; }
+.players { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 12px 0; }
+.players .chip { background: var(--pale); }
+.players .chip[aria-pressed="true"] { background: var(--blue); color: #fff; box-shadow: 0 4px 0 var(--navy); }
+.inline { display: flex; gap: 8px; }
+.setting { display: block; }
+.setting .field { margin-top: 6px; }
+.field.code { font: 600 .8rem/1.3 ui-monospace, monospace; resize: none; word-break: break-all; }
 .list li { display: flex; gap: 10px; justify-content: space-between; text-align: left; background: var(--pale); border-radius: 14px; padding: 10px 12px; margin: 6px 0; }
 .list li.locked { background: #f3f5f9; color: #5b6684; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }

@@ -13,6 +13,9 @@ export const STRINGS = {
     mode: 'Rejim', game: 'Oyun', practice: 'Məşq', practiceWhy: 'Məşqdə boru səni gözləyir, ürək itmir, ulduz verilmir.', listen: 'Notanı əvvəlcə eşit', sound: 'Səs effektləri', hints: 'Not və barmaq köməyi',
     tuning: 'Lya səsi (Hz)', anyOctave: 'İstənilən oktava', anyOctaveWhy: 'Oxuyanlar üçün: notanı öz səs hündürlüyündə oxumaq olar. Skripkada söndür.', unlockAll: 'Bütün dərslər açıq (müəllim üçün)', on: 'Bəli', off: 'Xeyr', close: 'Bağla', recalibrate: '🤫 Otağı yenidən ölç', recalibrated: 'Növbəti oyunda otağın səsi yenidən ölçüləcək.',
     reset: 'Nəticələri sil', resetSure: 'Bütün ulduzlar və nəticələr silinsin? Geri qaytarmaq olmaz.', resetYes: 'Bəli, sil', cancel: 'Yox',
+    // players
+    players: 'Oyunçular', player: 'Oyunçu', playersWhy: 'Hər uşağın öz ulduzları olur. Adlar yalnız bu cihazda qalır.', myName: 'Adım', newPlayer: 'Yeni oyunçu', nameHint: 'Ad', deletePlayer: '{n}: sil', greetName: 'Salam, {n}! Mən sənin səsinlə uçuram. Başlayaq?', greetNameBack: '{n}, səni görməyə şadam! Uçaq?',
+    transfer: 'Başqa cihaza köçür', transferWhy: 'Kodu kopyala və yeni cihazda bu pəncərədəki ikinci xanaya yapışdır.', transferOut: 'Mənim kodum', transferIn: 'Başqa cihazdan gələn kod', copy: 'Kopyala', copied: 'Kopyalandı', restore: 'Bərpa et (indiki nəticələri əvəz edir)', codeBad: 'Kod düzgün deyil',
     // microphone
     ready: 'Hazırsan?', micWhy: 'Mikrofona icazə ver ki, quş səsini eşitsin.', micStart: 'Mikrofonu aç', quiet: 'Şşş… 2 saniyə sakit ol', quietWhy: 'Otağın səsini ölçürəm.',
     noisy: 'Otaq səs-küylüdür', noisyWhy: 'Daha sakit yerdə quş səni yaxşı eşidəcək.', tryAgain: 'Yenidən yoxla', playAnyway: 'Yenə də oyna',
@@ -52,6 +55,8 @@ export const STRINGS = {
     mode: 'Mode', game: 'Game', practice: 'Practice', practiceWhy: 'In practice the gate waits for you. No hearts lost, no stars given.', listen: 'Hear the note first', sound: 'Sound effects', hints: 'Staff and finger help',
     tuning: 'A string pitch (Hz)', anyOctave: 'Any octave', anyOctaveWhy: 'For singers: sing the note in your own range. Keep it off for the violin.', unlockAll: 'All lessons open (for teachers)', on: 'Yes', off: 'No', close: 'Close', recalibrate: '🤫 Measure the room again', recalibrated: 'The room will be measured again in the next game.',
     reset: 'Erase progress', resetSure: 'Erase all stars and results? This cannot be undone.', resetYes: 'Yes, erase', cancel: 'No',
+    players: 'Players', player: 'Player', playersWhy: 'Every child has their own stars. Names stay on this device.', myName: 'My name', newPlayer: 'New player', nameHint: 'Name', deletePlayer: 'Delete {n}', greetName: 'Hi, {n}! Your sound makes me fly. Shall we start?', greetNameBack: '{n}, good to see you! Ready to fly?',
+    transfer: 'Move to another device', transferWhy: 'Copy the code and paste it into the second box of this window on the new device.', transferOut: 'My code', transferIn: 'Code from another device', copy: 'Copy', copied: 'Copied', restore: 'Restore (replaces current results)', codeBad: 'This code is not right',
     ready: 'Ready?', micWhy: 'Allow the microphone so the bird can hear you.', micStart: 'Turn on microphone', quiet: 'Shh… stay quiet for 2 seconds', quietWhy: 'Measuring the room noise.',
     noisy: 'It is noisy here', noisyWhy: 'The bird hears you better in a quieter place.', tryAgain: 'Try again', playAnyway: 'Play anyway',
     micDenied: 'Microphone access was blocked. Allow it in settings and try again.', micMissing: 'No microphone was found.', micError: 'Could not open the microphone. Another app may be using it.', micLost: 'The microphone was disconnected.',

@@ -1,20 +1,55 @@
 // Shared app state: saved progress, settings, texts and navigation hooks.
 import { noteName, setTuning, fingering } from './notes.js';
 import { STRINGS } from './i18n.js';
+import { loadProfiles, saveProfiles, profileKey, removeProfile, importCode } from './profiles.js';
 import * as store from './storage.js';
 
 let area = null;
 try { area = window.localStorage; } catch { /* blocked */ }
 
-export const state = store.load(area, navigator.language?.startsWith('en') ? 'en' : 'az');
+export let profiles = loadProfiles(area);
+const key = profileKey(profiles.active);
+export const playerName = () => profiles.list.find((p) => p.id === profiles.active).name;
+
+export const state = store.load(area, navigator.language?.startsWith('en') ? 'en' : 'az', key);
 export const { settings } = state;
 setTuning(settings.tuning);
 
-export const persist = () => store.save(area, state);
+export const persist = () => store.save(area, state, key);
 export function resetProgress() {
   const { settings: keep } = state;
   Object.assign(state, store.defaults(), { settings: keep, tutorial: true });
   persist();
+}
+
+/** Switches the player; a reload starts every module with the right progress. */
+export function switchProfile(id) {
+  saveProfiles(area, { ...profiles, active: id });
+  location.reload();
+}
+export function addProfile(name) {
+  const id = Date.now().toString(36);
+  const fresh = store.defaults(settings.lang);
+  Object.assign(fresh.settings, { names: settings.names, tuning: settings.tuning });
+  store.save(area, fresh, profileKey(id));
+  profiles = { active: id, list: [...profiles.list, { id, name }] };
+  switchProfile(id);
+}
+export function renameProfile(name) {
+  profiles = { ...profiles, list: profiles.list.map((p) => (p.id === profiles.active ? { ...p, name } : p)) };
+  saveProfiles(area, profiles);
+}
+export function deleteProfile() {
+  saveProfiles(area, removeProfile(area, profiles, profiles.active));
+  location.reload();
+}
+/** Replaces this player's progress with a transfer code; false when the code is not valid. */
+export function restore(code) {
+  const json = importCode(code);
+  if (!json) return false;
+  try { area.setItem(key, json); } catch { return false; }
+  location.reload();
+  return true;
 }
 
 export const $ = (id) => document.getElementById(id);

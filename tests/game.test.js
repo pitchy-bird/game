@@ -6,6 +6,7 @@ import { Game, TOP, BOTTOM, BIRD_R } from '../js/game.js';
 import { LESSONS, LEVELS, WORLDS, rangeFor, weakLesson, parseSong, songCode, songLesson, cleanSongs } from '../js/lessons.js';
 import { midiToFreq } from '../js/notes.js';
 import { load, save, recordGame, recordNote, recordPractice, weakNotes, defaults, currentStreak, totalStars, weekSummary, awardNew } from '../js/storage.js';
+import { loadProfiles, saveProfiles, removeProfile, profileKey, exportCode, importCode } from '../js/profiles.js';
 import { newRewards } from '../js/rewards.js';
 
 const DT = 1 / 60;
@@ -201,4 +202,31 @@ test('medals follow the hardest level with 3 stars', () => {
   assert.ok(round('hard').some((a) => a.id === 'gold'));
   round('medium');
   assert.equal(s.medals.open, 3);
+});
+
+test('profiles keep separate progress and survive damaged data', () => {
+  const mem = new Map();
+  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: (k) => mem.delete(k) };
+  assert.deepEqual(loadProfiles(storage), { active: 'main', list: [{ id: 'main', name: '' }] });
+  assert.deepEqual(loadProfiles(null).active, 'main');
+  let p = { active: 'b1', list: [{ id: 'main', name: 'Aylin' }, { id: 'b1', name: 'Murad' }] };
+  saveProfiles(storage, p);
+  assert.deepEqual(loadProfiles(storage), p);
+  const s = defaults();
+  s.games = 5;
+  save(storage, s, profileKey('b1'));
+  assert.equal(load(storage, 'az').games, 0);
+  assert.equal(load(storage, 'az', profileKey('b1')).games, 5);
+  p = removeProfile(storage, p, 'b1');
+  assert.deepEqual([p.active, p.list.length, mem.has(profileKey('b1'))], ['main', 1, false]);
+  mem.set('pitchybird.profiles', '{"active":"x","list":[{"id":"<b>"},null,{"id":"ok","name":"<i>"}]}');
+  assert.deepEqual(loadProfiles(storage), { active: 'main', list: [{ id: 'main', name: '' }, { id: 'ok', name: 'i' }] });
+});
+
+test('transfer codes round-trip and refuse anything else', () => {
+  const s = defaults();
+  s.stars.open = 3;
+  s.songs = [{ id: 'my-1', name: 'Şəlalə', notes: [62, 64, 66], beats: [1, 1, 1] }];
+  assert.deepEqual(JSON.parse(importCode(' ' + exportCode(s).replace(/(.{40})/g, '$1\n'))), s);
+  for (const bad of ['', 'PB1.', 'PB1.!!!', 'hello', exportCode(s).slice(0, -9), 'PB1.' + btoa('{}')]) assert.equal(importCode(bad), null, bad.slice(0, 20));
 });

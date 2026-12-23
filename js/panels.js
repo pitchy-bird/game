@@ -1,8 +1,9 @@
 // Dialogs: tutorial, settings, awards, wardrobe and the weekly report.
-import { $, t, state, settings, persist, resetProgress, label, local, nav } from './app.js';
+import { $, t, state, settings, persist, resetProgress, label, local, nav, profiles, playerName, switchProfile, addProfile, renameProfile, deleteProfile, restore } from './app.js';
+import { exportCode, PROFILES_MAX } from './profiles.js';
 import { modal, closeModal } from './ui.js';
 import { BIRD_COLORS, OUTFITS } from './rewards.js';
-import { weakLesson } from './lessons.js';
+import { weakLesson, cleanName } from './lessons.js';
 import { setTuning } from './notes.js';
 import { forgetCalibration } from './audio.js';
 import * as store from './storage.js';
@@ -53,7 +54,7 @@ export function openSettings() {
     ['unlockAll', 'unlockAll', yesNo],
   ];
   const scroll = $('sheet').querySelector('.settings') ? $('sheet').scrollTop : 0;
-  modal(`<h2>${t('settings')}</h2><div class="settings"></div><div class="actions"><button class="btn" id="recalibrate">${t('recalibrate')}</button><button class="btn danger" id="reset">${t('reset')}</button></div>`, [[t('close'), done, true]], done);
+  modal(`<h2>${t('settings')}</h2><div class="actions top"><button class="btn" id="players">👥 ${t('players')}</button><button class="btn" id="transfer">📲 ${t('transfer')}</button></div><div class="settings"></div><div class="actions"><button class="btn" id="recalibrate">${t('recalibrate')}</button><button class="btn danger" id="reset">${t('reset')}</button></div>`, [[t('close'), done, true]], done);
   for (const [title, key, options, why] of groups) {
     const wrap = document.createElement('div');
     wrap.className = 'setting';
@@ -77,10 +78,46 @@ export function openSettings() {
     }
     $('sheet').querySelector('.settings').append(wrap);
   }
+  $('players').onclick = openPlayers;
+  $('transfer').onclick = openTransfer;
   $('recalibrate').onclick = () => { forgetCalibration(); toast(t('recalibrated')); };
   $('reset').onclick = () => modal(`<div class="big">🗑️</div><p>${t('resetSure')}</p>`,
     [[t('resetYes'), () => { resetProgress(); done(); }], [t('cancel'), openSettings, true]], openSettings);
   $('sheet').scrollTop = scroll;
+}
+
+/* ---------- players and moving to another device ---------- */
+
+export function openPlayers() {
+  const nameOf = (p) => p.name || t('player');
+  modal(`<h2>👥 ${t('players')}</h2><p class="note">🔒 ${t('playersWhy')}</p>
+    <div class="players">${profiles.list.map((p) => `<button class="chip" data-player="${p.id}" aria-pressed="${p.id === profiles.active}">🐤 ${nameOf(p)}</button>`).join('')}</div>
+    <label class="setting"><b>${t('myName')}</b><input class="field" id="myName" maxlength="24" autocomplete="off" value="${playerName()}"></label>
+    ${profiles.list.length < PROFILES_MAX ? `<label class="setting"><b>${t('newPlayer')}</b><span class="inline"><input class="field" id="newName" maxlength="24" autocomplete="off" placeholder="${t('nameHint')}"><button class="btn" id="addPlayer">➕</button></span></label>` : ''}
+    ${profiles.list.length > 1 ? `<div class="actions"><button class="btn danger" id="deletePlayer">🗑️ ${t('deletePlayer').replace('{n}', playerName() || t('player'))}</button></div>` : ''}`,
+  [[t('close'), done, true]], done);
+  $('sheet').querySelectorAll('[data-player]').forEach((b) => { b.onclick = () => (b.dataset.player === profiles.active ? done() : switchProfile(b.dataset.player)); });
+  $('myName').onchange = () => { renameProfile(cleanName($('myName').value)); openPlayers(); };
+  if ($('addPlayer')) $('addPlayer').onclick = () => {
+    const name = cleanName($('newName').value);
+    if (name) addProfile(name);
+    else $('newName').focus();
+  };
+  if ($('deletePlayer')) $('deletePlayer').onclick = () => modal(`<div class="big">🗑️</div><p>${t('resetSure')}</p>`, [[t('resetYes'), deleteProfile], [t('cancel'), openPlayers, true]], openPlayers);
+}
+
+function openTransfer() {
+  modal(`<h2>📲 ${t('transfer')}</h2><p>${t('transferWhy')}</p>
+    <label class="setting"><b>${t('transferOut')}</b><textarea class="field code" id="codeOut" readonly rows="3">${exportCode(state)}</textarea></label>
+    <button class="btn" id="copyCode">📋 ${t('copy')}</button>
+    <label class="setting"><b>${t('transferIn')}</b><textarea class="field code" id="codeIn" rows="3" autocomplete="off" spellcheck="false"></textarea></label>
+    <button class="btn" id="useCode">📥 ${t('restore')}</button>`, [[t('close'), done, true]], done);
+  $('copyCode').onclick = async () => {
+    $('codeOut').select();
+    try { await navigator.clipboard.writeText($('codeOut').value); } catch { document.execCommand('copy'); }
+    toast(t('copied'));
+  };
+  $('useCode').onclick = () => { if (!restore($('codeIn').value)) toast(t('codeBad')); };
 }
 
 /* ---------- awards ---------- */
