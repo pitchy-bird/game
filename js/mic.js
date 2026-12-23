@@ -1,4 +1,5 @@
 // Asks for the microphone, measures the room, then hands over to a game or tool.
+import { onAway } from './away.js';
 import { $, t, nav } from './app.js';
 import { modal, closeModal } from './ui.js';
 import * as audio from './audio.js';
@@ -45,12 +46,11 @@ async function measure(next, mine) {
 
 
 // Never listen in the background; pick the microphone up again when the player returns.
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
-    away = audio.isOpen();
-    if (away) audio.closeMic();
-  } else if (away) {
-    away = false;
-    audio.openMic().catch(nav.micLost);
-  }
+onAway(() => {
+  away = audio.isOpen();
+  if (away) audio.closeMic();
+}, () => {
+  if (!away) return;
+  away = false;
+  audio.openMic().catch(nav.micLost);
 });

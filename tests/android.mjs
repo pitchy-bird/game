@@ -110,11 +110,11 @@ try {
   await page.waitForSelector('#sheet', { state: 'visible' });
   assert.match(await foreground(), new RegExp(PKG));
   await primary();
-  await page.evaluate(() => { window.__seen = []; document.addEventListener('visibilitychange', () => window.__seen.push(document.visibilityState)); });
+  await page.evaluate(() => { window.__seen = []; for (const [on, e] of [[document, 'visibilitychange'], [window, 'pitchy-away'], [window, 'pitchy-back']]) on.addEventListener(e, () => window.__seen.push(e + (e[0] === 'v' ? ':' + document.visibilityState : ''))); });
   await sh('input keyevent KEYCODE_HOME');
   await away();
   await sh(`am start -W -n ${PKG}/.MainActivity`);
-  await page.waitForFunction(() => !document.hidden && window.__seen.length > 1, null, { polling: 500 });
+  await page.waitForFunction(() => !document.hidden && window.__seen.includes('pitchy-back'), null, { polling: 500 });
   note(`visibility: ${await page.evaluate(() => window.__seen.join())}`);
   assert.equal(await visible('#modal'), true);
   await page.locator('#sheet .actions button').first().click();
