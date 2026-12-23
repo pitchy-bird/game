@@ -134,3 +134,17 @@ test('a note still counts when the bow also touches the next open string', () =>
     assert.ok(f < 0 || Math.abs(centsOff(f, parseNote(n))) > 60, `${n}: ${f}`);
   }
 });
+
+test('a sung note with a very loud second overtone is not taken for the higher octave', () => {
+  const sr = 48000;
+  const sound = (parts, noise) => {
+    let seed = 7;
+    const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+    return Float32Array.from({ length: 2048 }, (_, i) => noise * random() + parts.reduce((sum, [hz, a]) => sum + a * Math.sin((2 * Math.PI * hz * i) / sr), 0));
+  };
+  const b4 = midiToFreq(71);
+  const sung = sound([[b4, 0.02], [b4 * 2, 0.12], [b4 * 3, 0.01]], 0.01);
+  assert.ok(Math.abs(centsOff(detectNote(sung, sr, 71), 71)) < 20);
+  const higher = sound([[b4 * 2, 0.12], [b4 * 4, 0.05]], 0.05);
+  assert.ok(Math.abs(centsOff(detectNote(higher, sr, 71), 83)) < 20);
+});
