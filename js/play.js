@@ -1,0 +1,220 @@
+// A round of the game: intro, loop, HUD, pause and result.
+import { Game, BIRD_X } from './game.js';
+import { LESSONS } from './lessons.js';
+import { midiToFreq, centsOff, freqToMidi } from './notes.js';
+import { $, t, state, settings, persist, label, local, starText, fingerText, setTarget, nav } from './app.js';
+import { modal, closeModal, show, screen, confetti } from './ui.js';
+import { withMic } from './mic.js';
+import { newRewards } from './rewards.js';
+import { staffSvg } from './staff.js';
+import * as store from './storage.js';
+import * as audio from './audio.js';
+import { Renderer } from './render.js';
+
+const COUNTDOWN = 3;
+let renderer = null;
+let game = null;
+let lesson = null;
+let paused = true;
+let countdown = 0;
+let raf = 0;
+let last = 0;
+let lastTarget = null;
+let wakeLock = null;
+
+export function startLesson(l) {
+  lesson = l;
+  withMic(intro);
+}
+
+function intro() {
+  modal(`<div class="big">${lesson.icon}</div><h2>${local(lesson)}</h2><p>${t(settings.practice ? 'howtoPractice' : 'howto')}</p>
+    <div class="seg modes">${[false, true].map((p) => `<button data-mode="${p}" aria-pressed="${settings.practice === p}">${p ? '🧘 ' + t('practice') : '🎮 ' + t('game')}</button>`).join('')}</div>
+    ${lesson.notes ? `<button class="btn" id="melody">${t('melody')}</button>` : ''}`,
+  [[t('menu'), nav.home], [t('go'), begin, true]], nav.home);
+  $('sheet').querySelectorAll('[data-mode]').forEach((b) => {
+    b.onclick = () => { settings.practice = b.dataset.mode === 'true'; persist(); audio.stopNotes(); intro(); };
+  });
+  const button = $('melody');
+  if (!button) return;
+  let timer = 0;
+  button.onclick = () => {
+    clearTimeout(timer);
+    if (button.dataset.on) { audio.stopNotes(); idle(); return; }
+    const seconds = audio.playNotes(lesson.notes.map(midiToFreq), 0.42, 0.3, lesson.beats);
+    button.dataset.on = '1';
+    button.textContent = t('stop');
+    timer = setTimeout(idle, seconds * 1000);
+  };
+  const idle = () => { delete button.dataset.on; button.textContent = t('melody'); };
+}
+
+/** Keeps what was practised even when a round is left unfinished. */
+function abandon() {
+  if (game && game.passed > 0) store.recordGame(state, game);
+  persist();
+  game = null;
+}
+
+function leave() {
+  abandon();
+  paused = true;
+  cancelAnimationFrame(raf);
+  audio.stopNotes();
+  setTarget(null);
+  wakeLock?.release?.().catch(() => {});
+  wakeLock = null;
+}
+
+async function begin() {
+  abandon();
+  audio.stopNotes();
+  audio.resume();
+  if (screen() !== 'play') show('play', { onLeave: leave, onBack: pause });
+  closeModal();
+  $('nextNote').replaceChildren();
+  $('nextNote').hidden = !settings.hints;
+  renderer ||= new Renderer($('game'));
+  renderer.reset();
+  fit();
+  game = new Game({ lesson, level: settings.level, practice: settings.practice, width: renderer.width });
+  lastTarget = null;
+  run(COUNTDOWN);
+  try { wakeLock ||= await navigator.wakeLock?.request('screen'); } catch { /* not allowed */ }
+}
+
+function run(seconds) {
+  paused = false;
+  countdown = seconds;
+  last = performance.now();
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(frame);
+}
+
+function fit() {
+  renderer.reserved = $('panel').offsetHeight + 14;
+  renderer.resize();
+  if (game) game.width = renderer.width;
+}
+
+const hear = (midi) => audio.playNotes([midiToFreq(midi)]);
+
+function draw(now, dt, freq) {
+  renderer.draw(game, { time: now / 1000, dt, label, singing: freq > 0, look: state.look, countdown });
+}
+
+function aim(target) {
+  lastTarget = target;
+  setTarget(target.note);
+  if (settings.hints) $('nextNote').innerHTML = `${staffSvg(target.note)}<span><b>${label(target.note)}</b><small>${fingerText(target.note)}</small></span>`;
+  if (settings.listen) hear(target.note);
+}
+
+function frame(now) {
+  if (paused || !game) return;
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  last = now;
+  const freq = audio.readPitch();
+  if (countdown > 0) {
+    countdown -= dt;
+    if (countdown <= 1 && game.target && game.target !== lastTarget) aim(game.target); // hear the first note just before take-off
+    draw(now, dt, freq);
+    hud(freq, audio.isMuted());
+    raf = requestAnimationFrame(frame);
+    return;
+  }
+  if (game.target && game.target !== lastTarget) aim(game.target);
+  const listening = audio.isMuted();
+  game.update(dt, freq, listening);
+
+  let over = false;
+  for (const e of game.events.splice(0)) {
+    if (e.type === 'pass') {
+      store.recordNote(state, e.note, e.precise);
+      renderer.say(e.precise ? `${t('perfect')} +${e.points}` : `+${e.points}`, BIRD_X + 40, game.y - 45, e.precise ? '#8dffb8' : '#fff');
+      if (e.precise) renderer.burst(BIRD_X, game.y);
+      if (e.streak % 5 === 0) renderer.say(`🔥 ${e.streak} ${t('combo')}`, BIRD_X + 60, game.y - 90, '#ffc933');
+    }
+    if (e.type === 'hit') {
+      store.recordNote(state, e.note, false);
+      if (!game.practice) {
+        renderer.hurt = 0.6;
+        navigator.vibrate?.(120);
+      }
+    }
+    if (e.type === 'help') hear(e.note);
+    if (e.type === 'end') over = true;
+  }
+  draw(now, dt, freq);
+  hud(freq, listening);
+  if (over) finish();
+  else raf = requestAnimationFrame(frame);
+}
+
+function hud(freq, listening) {
+  $('hearts').textContent = game.practice ? '🧘' : '❤️'.repeat(game.lives) || '💔';
+  $('score').textContent = game.lesson.notes ? `${game.passed}/${game.total} · ⭐${game.score}` : `⭐${game.score}`;
+  $('lessonBar').style.width = game.lesson.notes ? (game.passed / game.total) * 100 + '%' : 0;
+  const target = game.target;
+  let hint = t(listening ? 'listening' : game.waiting ? 'waiting' : 'silent');
+  let cents = null;
+  if (freq > 0 && target) {
+    cents = centsOff(freq, target.note);
+    hint = Math.abs(cents) <= game.level.tolerance ? t('great') : cents < 0 ? t('higher') : t('lower');
+    if (Math.abs(cents) > game.level.tolerance && Math.abs(cents) < 100) hint += ` (${Math.round(Math.abs(cents))} ${t('cents')})`;
+  }
+  $('heard').textContent = freq > 0 ? label(freqToMidi(freq)) : '—';
+  $('hint').textContent = hint;
+  $('needle').style.left = 50 + Math.max(-48, Math.min(48, cents ?? 0)) + '%';
+  $('needle').classList.toggle('off', cents === null);
+}
+
+function finish() {
+  paused = true;
+  const g = game;
+  const record = !g.practice && !lesson.extra && g.score > (state.best[lesson.id] || 0);
+  const before = store.totalStars(state);
+  const fresh = store.recordGame(state, g);
+  const gifts = newRewards(before, store.totalStars(state));
+  persist();
+  game = null;
+  setTarget(null);
+  const good = g.won || !lesson.notes;
+  if (settings.sound) audio.playNotes((good ? [72, 76, 79, 84] : [67, 62]).map(midiToFreq), 0.22, 0.25);
+  if (g.stars === 3 || gifts.length) confetti();
+  const weak = store.weakNotes(state).map((w) => label(w.midi)).join(', ');
+  const next = lesson.extra || !lesson.notes || !g.stars ? null : LESSONS[LESSONS.indexOf(lesson) + 1];
+  const actions = [[t('menu'), nav.home]];
+  if (!good || (!g.practice && lesson.notes && !g.stars)) actions.push([t('startPractice'), () => { settings.practice = true; persist(); begin(); }]);
+  actions.push([t('restart'), begin, !next]);
+  if (next) actions.push([`${next.icon} ${t('next')}`, () => { lesson = next; intro(); }, true]);
+  const title = !lesson.notes ? 'flightOver' : !g.won ? 'lose' : g.practice ? 'practiceDone' : 'win';
+  const tip = !g.won && lesson.notes ? 'tipPractice' : !g.practice && lesson.notes && !lesson.extra && g.stars < 3 ? 'tipStars' : null;
+  modal(`<div class="big stars-${g.stars}">${g.practice || lesson.extra ? '🧘' : good ? starText(g.stars) : ''}</div>
+    <canvas class="mascot" data-mood="${good ? 'sing' : 'sad'}"></canvas>
+    <h2>${t(title)}</h2>
+    <dl class="tiles"><div><dt>${t('score')}</dt><dd>${g.score}</dd></div><div><dt>${t('cleared')}</dt><dd>${g.cleared}${lesson.notes ? '/' + g.total : ''}</dd></div><div><dt>${t('inTune')}</dt><dd>${g.precise}</dd></div></dl>
+    ${record ? `<p class="gift">🏅 <b>${t('record')}</b></p>` : ''}
+    ${gifts.map((r) => `<p class="gift">🎁 ${t('newReward')} <b>${local(r)}</b></p>`).join('')}
+    ${fresh.map((a) => `<p class="gift">${a.icon} ${t('newAward')} <b>${local(a)}</b></p>`).join('')}
+    ${tip ? `<p>${t(tip)}</p>` : ''}
+    ${weak ? `<p>${t('weak')} <b>${weak}</b></p>` : ''}`, actions, nav.home);
+}
+
+export function pause() {
+  if (!game || paused) return;
+  paused = true;
+  cancelAnimationFrame(raf);
+  audio.stopNotes();
+  const resume = () => { audio.resume(); closeModal(); run(Math.max(countdown, 1.5)); };
+  modal(`<h2>${t('paused')}</h2>`, [[t('menu'), nav.home], [t('restart'), begin], [t('resume'), resume, true]], resume);
+}
+
+$('pauseBtn').onclick = pause;
+$('listenBtn').onclick = () => { const g = game?.target; if (g && !paused) hear(g.note); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+window.addEventListener('resize', () => {
+  if (screen() !== 'play' || !renderer) return;
+  fit();
+  if (game && paused) draw(0, 0, -1);
+});

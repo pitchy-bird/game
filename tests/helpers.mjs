@@ -1,0 +1,53 @@
+// Shared by the browser tests: a static server, Chromium and a synthetic "violin" microphone.
+import { createRequire } from 'node:module';
+import { serve } from '../scripts/serve.mjs';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+
+// window.__mode: 'follow' plays the target note, 'silent' plays nothing, a number plays that MIDI note.
+const fakeMic = () => {
+  window.__mode = 'follow';
+  navigator.mediaDevices.getUserMedia = async () => {
+    const ac = new AudioContext();
+    const osc = ac.createOscillator();
+    osc.type = 'sawtooth';
+    const amp = ac.createGain();
+    amp.gain.value = 0;
+    const out = ac.createMediaStreamDestination();
+    osc.connect(amp).connect(out);
+    osc.start();
+    await ac.resume();
+    setInterval(() => {
+      const mode = window.__mode;
+      const note = typeof mode === 'number' ? mode : mode === 'follow' ? Number(document.body.dataset.target) : 0;
+      amp.gain.value = note ? 0.3 : 0;
+      if (note) osc.frequency.value = 440 * 2 ** ((note - 69) / 12);
+    }, 30);
+    return out.stream;
+  };
+};
+
+export async function launch(port) {
+  const server = await serve(port);
+  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const errors = [];
+  return {
+    errors,
+    /** saved: progress to start with (the tutorial counts as seen unless told otherwise). */
+    async open(viewport, { saved = {}, mic = fakeMic, ...options } = {}) {
+      const context = await browser.newContext({ viewport, locale: 'az-AZ', ...options });
+      const page = await context.newPage();
+      page.on('pageerror', (e) => errors.push(e.message));
+      page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+      await page.addInitScript(mic);
+      await page.addInitScript((s) => { if (!localStorage.getItem('pitchybird.v1')) localStorage.setItem('pitchybird.v1', s); }, JSON.stringify({ tutorial: true, ...saved }));
+      await page.goto(`http://127.0.0.1:${port}/`);
+      await page.evaluate(() => document.fonts.ready);
+      return { context, page };
+    },
+    async close() {
+      await browser.close();
+      server.close();
+    },
+  };
+}

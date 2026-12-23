@@ -1,0 +1,111 @@
+// Draws the bird with its colour and outfit. Used in the game, on the home screen and in the wardrobe.
+import { BIRD_COLORS } from './rewards.js';
+
+const INK = '#14224d';
+
+const OUTFIT = {
+  none() {},
+  party(c) {
+    shape(c, '#3f7cff', [[-10, -17], [2, -46], [14, -20]]);
+    c.fillStyle = '#ffc933';
+    dot(c, 1, -25, 2.6); dot(c, 5, -33, 2.2); dot(c, -3, -21, 2);
+    c.fillStyle = '#ff5d8f';
+    dot(c, 2, -47, 4.5);
+  },
+  glasses(c) {
+    c.strokeStyle = '#e03e6f';
+    c.lineWidth = 2.6;
+    c.beginPath();
+    c.arc(10, -6, 10.5, 0, 7);
+    c.moveTo(-0.5, -7);
+    c.lineTo(-17, -9);
+    c.moveTo(20, -8);
+    c.lineTo(23, -8);
+    c.stroke();
+  },
+  bow(c) {
+    shape(c, '#e03e6f', [[9, 17], [-4, 10], [-4, 24]]);
+    shape(c, '#e03e6f', [[9, 17], [22, 10], [22, 24]]);
+    c.fillStyle = '#a81f4c';
+    dot(c, 9, 17, 4);
+  },
+  headphones(c) {
+    c.strokeStyle = INK;
+    c.lineWidth = 4;
+    c.beginPath();
+    c.arc(-1, -4, 21, Math.PI * 1.02, Math.PI * 1.78);
+    c.stroke();
+    c.fillStyle = '#ff7a1a';
+    c.beginPath();
+    c.ellipse(-11, -4, 6.5, 9.5, 0, 0, 7);
+    c.fill();
+    c.fillStyle = '#ffb27a';
+    c.beginPath();
+    c.ellipse(-11, -4, 3, 5.5, 0, 0, 7);
+    c.fill();
+  },
+  tophat(c) {
+    c.fillStyle = INK;
+    c.beginPath();
+    c.ellipse(2, -19, 18, 4, -0.05, 0, 7);
+    c.roundRect(-9, -43, 22, 24, 3);
+    c.fill();
+    c.fillStyle = '#ff7a1a';
+    c.fillRect(-9, -27, 22, 5);
+  },
+  crown(c) {
+    shape(c, '#ffb300', [[-12, -17], [-15, -36], [-5, -27], [1, -41], [8, -27], [18, -36], [15, -17]]);
+    c.fillStyle = '#e03e6f';
+    dot(c, 1, -23, 3);
+    c.fillStyle = '#3f7cff';
+    dot(c, -8, -22, 2.2); dot(c, 10, -22, 2.2);
+  },
+};
+
+function shape(c, fill, points) {
+  c.fillStyle = fill;
+  c.beginPath();
+  points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
+  c.fill();
+}
+function dot(c, x, y, r) {
+  c.beginPath();
+  c.arc(x, y, r, 0, 7);
+  c.fill();
+}
+
+/** Draws around (0, 0); the body is about 46 × 40 units. */
+export function drawBird(c, { color = 'yellow', outfit = 'none', time = 0, singing = false, sad = false } = {}) {
+  const palette = BIRD_COLORS.find((b) => b.id === color) || BIRD_COLORS[0];
+  const ellipse = (x, y, rx, ry, fill, rot = 0) => {
+    c.fillStyle = fill;
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, rot, 0, 7);
+    c.fill();
+  };
+  c.lineJoin = c.lineCap = 'round';
+  ellipse(-22, 3, 12, 6, palette.wing, -0.4);
+  ellipse(-21, -3, 10, 5, palette.wing, 0.3);
+  ellipse(0, 0, 23, 20, palette.body);
+  ellipse(5, 8, 14, 10, palette.light);
+  ellipse(-7, 5 + Math.sin(time * (singing ? 22 : 7)) * 3, 12, 8, palette.wing, -0.3);
+  const blink = !singing && time % 3.7 > 3.55;
+  if (blink) {
+    c.strokeStyle = INK;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(10, -6, 6, 0.2, Math.PI - 0.2);
+    c.stroke();
+  } else {
+    ellipse(9, -6, 8.5, 9.5, '#fff');
+    ellipse(11, sad ? -3 : -6, 4.4, 5.4, INK);
+    ellipse(12.6, sad ? -5 : -8.4, 1.6, 1.8, '#fff');
+  }
+  ellipse(2, 5, 4, 2.6, 'rgba(255,93,143,.45)');
+  if (singing) {
+    shape(c, '#e85d00', [[18, -2], [35, -4], [19, 4]]);
+    shape(c, '#c24800', [[19, 3], [32, 10], [17, 10]]);
+  } else shape(c, '#e85d00', [[19, -2], [35, 3], [19, 7]]);
+  (OUTFIT[outfit] || OUTFIT.none)(c);
+}

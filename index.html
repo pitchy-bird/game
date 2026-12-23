@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#6c4cf1">
+  <meta name="theme-color" content="#1d55c9">
+  <meta name="description" content="Pitchy Bird: skripka çal və ya oxu, quşu uçur. Uşaqlar üçün nota oyunu.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
   <title>Pitchy Bird</title>
   <link rel="manifest" href="manifest.webmanifest">
@@ -13,41 +14,58 @@
 </head>
 <body>
   <main id="home" class="screen">
-    <header class="top">
-      <img src="icons/icon.svg" alt="" class="mascot">
-      <div>
-        <h1>Pitchy Bird</h1>
-        <p data-t="tagline"></p>
+    <header class="hero">
+      <div class="hero-bar">
+        <h1>Pitchy <em>Bird</em></h1>
+        <span class="stat" id="streak"></span>
+        <span class="stat" id="totalStars"></span>
+        <button class="round small" id="openSettings">⚙️</button>
       </div>
+      <div class="hero-main">
+        <button id="mascotBtn" class="mascot-btn" aria-label="Pitchy"><canvas class="mascot" id="mascot"></canvas></button>
+        <p class="bubble" id="bubble" aria-live="polite"></p>
+      </div>
+      <button class="btn primary wide" id="continueBtn"></button>
     </header>
-    <section class="card daily">
-      <div class="row"><b data-t="dailyGoal"></b><span id="streak"></span></div>
+
+    <section class="card daily" aria-labelledby="goalTitle">
+      <div class="row"><b id="goalTitle" data-t="dailyGoal"></b><span id="dailyText"></span></div>
       <div class="bar"><i id="dailyBar"></i></div>
-      <small id="dailyText"></small>
+      <ol class="week" id="week"></ol>
     </section>
-    <nav class="row chips">
-      <button class="chip" id="openSettings">⚙️ <span data-t="settings"></span></button>
-      <button class="chip" id="openAwards">🏆 <span data-t="awards"></span></button>
-    </nav>
-    <div id="lessons" class="lessons"></div>
-    <footer data-t="privacy"></footer>
+
+    <nav class="tools" id="tools"></nav>
+
+    <h2 class="heading" data-t="path"></h2>
+    <div id="lessons"></div>
+
+    <footer><span data-t="privacy"></span> <a href="privacy.html" data-t="privacyLink"></a></footer>
   </main>
 
   <section id="play" class="screen" hidden>
     <canvas id="game"></canvas>
     <div class="hud">
-      <button class="round" id="pauseBtn" aria-label="Pause">⏸️</button>
+      <button class="round" id="pauseBtn">⏸️</button>
       <div class="pill" id="hearts"></div>
       <div class="pill" id="score">0</div>
-      <button class="round" id="listenBtn" aria-label="Listen">🔊</button>
+      <button class="round" id="listenBtn">🔊</button>
     </div>
-    <div class="tuner">
-      <div class="tuner-text"><b id="heard">—</b><span id="hint"></span></div>
-      <div class="meter"><i id="needle"></i></div>
+    <div class="progress"><i id="lessonBar"></i></div>
+    <div class="tuner" id="panel">
+      <div class="next" id="nextNote"></div>
+      <div class="live">
+        <div class="tuner-text"><b id="heard">—</b><span id="hint"></span></div>
+        <div class="meter"><i id="needle"></i></div>
+      </div>
     </div>
   </section>
 
-  <div id="modal" class="modal" hidden><div class="card sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+  <section id="tool" class="screen" hidden>
+    <header class="tool-bar"><button class="round small" id="toolBack">←</button><h2 id="toolTitle"></h2></header>
+    <div id="toolBody"></div>
+  </section>
+
+  <div id="modal" class="modal" hidden><div class="card sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 
   <script type="module" src="js/main.js"></script>
 </body>

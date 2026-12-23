@@ -1,37 +1,73 @@
 // Progress, statistics, achievements. Everything stays on the device.
+import { BIRD_COLORS, OUTFITS } from './rewards.js';
+import { LESSONS } from './lessons.js';
+
 const KEY = 'pitchybird.v1';
+const LOG_DAYS = 60;
+const RECENT = 10; // how many of the latest tries decide whether a note is "tricky"
 
 export const DAILY_GOAL = 15;
 
+const songs = LESSONS.filter((l) => l.world === 'songs');
 export const ACHIEVEMENTS = [
   { id: 'first', icon: '🐤', az: 'İlk uçuş', en: 'First flight', test: (s) => s.games >= 1 },
-  { id: 'streak10', icon: '🔥', az: '10 dəqiq nota ardıcıl', en: '10 in a row', test: (s) => s.bestStreak >= 10 },
+  { id: 'streak10', icon: '🔥', az: '10 keçid ardıcıl', en: '10 gates in a row', test: (s) => s.bestStreak >= 10 },
   { id: 'stars3', icon: '🌟', az: 'İlk 3 ulduz', en: 'First 3 stars', test: (s) => Object.values(s.stars).some((v) => v >= 3) },
+  { id: 'melody', icon: '🎵', az: 'İlk mahnı', en: 'First song', test: (s) => songs.some((l) => s.stars[l.id] > 0) },
+  { id: 'hold', icon: '🎈', az: '5 saniyəlik uzun nota', en: '5-second long note', test: (s) => Object.values(s.hold).some((v) => v >= 5) },
+  { id: 'ear', icon: '👂', az: 'İti qulaq: səhvsiz oyun', en: 'Sharp ears: a perfect quiz', test: (s) => s.quiz.perfect >= 1 },
   { id: 'gates100', icon: '💯', az: '100 keçid', en: '100 gates', test: (s) => s.cleared >= 100 },
   { id: 'days3', icon: '📅', az: '3 gün ardıcıl', en: '3 days in a row', test: (s) => s.days.streak >= 3 },
-  { id: 'melody', icon: '🎵', az: 'İlk mahnı', en: 'First song', test: (s) => (s.stars.twinkle || 0) > 0 || (s.stars.ode || 0) > 0 },
+  { id: 'days7', icon: '🏆', az: '7 gün ardıcıl', en: '7 days in a row', test: (s) => s.days.streak >= 7 },
+  { id: 'gates500', icon: '🦅', az: '500 keçid', en: '500 gates', test: (s) => s.cleared >= 500 },
+  { id: 'songs', icon: '🎼', az: 'Bütün mahnılar', en: 'Every song', test: (s) => songs.every((l) => s.stars[l.id] > 0) },
 ];
 
 export function defaults(lang = 'az') {
   return {
-    settings: { lang, names: 'solfege', level: 'easy', practice: false, listen: true, sound: true },
+    settings: { lang, names: 'solfege', level: 'easy', practice: false, listen: true, sound: true, hints: true, tuning: 440, unlockAll: false },
+    look: { color: 'yellow', outfit: 'none' },
+    metronome: { bpm: 72, beats: 4 },
+    tutorial: false,
     games: 0, cleared: 0, bestStreak: 0,
-    stars: {}, best: {}, notes: {},
-    days: { last: '', streak: 0, today: 0 },
+    stars: {}, best: {}, notes: {}, hold: {}, quiz: { perfect: 0 },
+    days: { last: '', streak: 0 },
+    log: {}, // day → { gates, precise, seconds, tries }
     achievements: [],
   };
 }
 
+const ALLOWED = {
+  lang: ['az', 'en'], names: ['solfege', 'letters'], level: ['easy', 'medium', 'hard'], tuning: [440, 441, 442],
+  practice: [true, false], listen: [true, false], sound: [true, false], hints: [true, false], unlockAll: [true, false],
+};
+const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export function addDays(key, n) {
+  const d = new Date(key + 'T12:00:00');
+  d.setDate(d.getDate() + n);
+  return dayKey(d);
+}
 
 export function load(storage, lang) {
   const base = defaults(lang);
-  try {
-    const saved = JSON.parse(storage.getItem(KEY));
-    if (saved && typeof saved === 'object') {
-      return { ...base, ...saved, settings: { ...base.settings, ...saved.settings }, days: { ...base.days, ...saved.days } };
-    }
-  } catch { /* corrupted or blocked storage: start fresh */ }
+  let saved = null;
+  try { saved = JSON.parse(storage.getItem(KEY)); } catch { /* corrupted or blocked storage: start fresh */ }
+  if (!isObject(saved)) return base;
+  // Take only fields of the expected shape, so an old or damaged save can never break the app.
+  for (const [key, value] of Object.entries(base)) {
+    const v = saved[key];
+    if (Array.isArray(value)) { if (Array.isArray(v)) base[key] = v; }
+    else if (isObject(value)) { if (isObject(v)) base[key] = { ...value, ...v }; }
+    else if (typeof v === typeof value) base[key] = v;
+  }
+  const clean = defaults(lang);
+  for (const [key, options] of Object.entries(ALLOWED)) if (!options.includes(base.settings[key])) base.settings[key] = clean.settings[key];
+  const { metronome: m } = base;
+  if (!(m.bpm >= 40 && m.bpm <= 208) || ![2, 3, 4].includes(m.beats)) base.metronome = clean.metronome;
+  if (!BIRD_COLORS.some((c) => c.id === base.look.color)) base.look.color = 'yellow';
+  if (!OUTFITS.some((o) => o.id === base.look.outfit)) base.look.outfit = 'none';
   return base;
 }
 
@@ -39,9 +75,35 @@ export function save(storage, state) {
   try { storage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode */ }
 }
 
+export const totalStars = (state) => LESSONS.reduce((sum, l) => sum + (state.stars[l.id] || 0), 0);
+
 export function recordNote(state, midi, ok) {
-  const n = (state.notes[midi] ||= { hit: 0, miss: 0 });
+  const n = (state.notes[midi] ||= { hit: 0, miss: 0, recent: '' });
   n[ok ? 'hit' : 'miss']++;
+  n.recent = ((n.recent || '') + (ok ? '1' : '0')).slice(-RECENT);
+}
+
+/** Adds practice to today's log and keeps the day streak. */
+export function recordPractice(state, { gates = 0, precise = 0, seconds = 0, tries = gates }, today = dayKey()) {
+  const day = (state.log[today] ||= { gates: 0, precise: 0, seconds: 0, tries: 0 });
+  day.gates += gates;
+  day.precise += precise;
+  day.seconds += seconds;
+  day.tries += tries;
+  for (const key of Object.keys(state.log)) if (key < addDays(today, -LOG_DAYS)) delete state.log[key];
+  if (gates > 0 && state.days.last !== today) {
+    state.days.streak = state.days.last === addDays(today, -1) ? state.days.streak + 1 : 1;
+    state.days.last = today;
+  }
+}
+
+/** The streak still alive today: it is lost once a whole day is skipped. */
+export const currentStreak = (state, today = dayKey()) => (state.days.last >= addDays(today, -1) ? state.days.streak : 0);
+
+export function awardNew(state) {
+  const fresh = ACHIEVEMENTS.filter((a) => !state.achievements.includes(a.id) && a.test(state));
+  state.achievements.push(...fresh.map((a) => a.id));
+  return fresh;
 }
 
 /** Applies a finished (or abandoned) round; returns newly unlocked achievements. */
@@ -50,29 +112,33 @@ export function recordGame(state, game, today = dayKey()) {
   state.cleared += game.cleared;
   state.bestStreak = Math.max(state.bestStreak, game.bestStreak);
   const id = game.lesson.id;
-  if (!game.practice) {
+  if (!game.practice && !game.lesson.extra) {
     state.stars[id] = Math.max(state.stars[id] || 0, game.stars);
     state.best[id] = Math.max(state.best[id] || 0, game.score);
   }
-  const d = state.days;
-  if (d.last !== today) {
-    const y = new Date(today + 'T12:00:00');
-    y.setDate(y.getDate() - 1);
-    d.streak = d.last === dayKey(y) ? d.streak + 1 : 1;
-    d.today = 0;
-    d.last = today;
-  }
-  d.today += game.cleared;
-  const fresh = ACHIEVEMENTS.filter((a) => !state.achievements.includes(a.id) && a.test(state));
-  state.achievements.push(...fresh.map((a) => a.id));
-  return fresh;
+  recordPractice(state, { gates: game.cleared, precise: game.precise, seconds: game.seconds, tries: game.passed }, today);
+  return awardNew(state);
 }
 
-/** Notes the player misses most (at least one miss), worst first. */
+/** Notes missed most in the latest tries, worst first. */
 export function weakNotes(state, limit = 3) {
   return Object.entries(state.notes)
-    .filter(([, v]) => v.miss > 0)
-    .map(([midi, v]) => ({ midi: Number(midi), rate: v.miss / (v.hit + v.miss), miss: v.miss }))
+    .map(([midi, v]) => {
+      const recent = v.recent || '';
+      const miss = [...recent].filter((r) => r === '0').length;
+      return { midi: Number(midi), rate: recent ? miss / recent.length : 0, miss };
+    })
+    .filter((w) => w.miss > 0)
     .sort((a, b) => b.rate - a.rate || b.miss - a.miss)
     .slice(0, limit);
+}
+
+/** Totals for the seven days ending at `end`, plus one entry per day (oldest first). */
+export function weekSummary(state, end = dayKey()) {
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const key = addDays(end, i - 6);
+    return { key, ...(state.log[key] || { gates: 0, precise: 0, seconds: 0, tries: 0 }) };
+  });
+  const sum = (k) => days.reduce((total, d) => total + d[k], 0);
+  return { days, gates: sum('gates'), precise: sum('precise'), tries: sum('tries'), seconds: sum('seconds'), active: days.filter((d) => d.gates > 0).length };
 }

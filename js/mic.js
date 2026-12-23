@@ -1,0 +1,43 @@
+// Asks for the microphone, measures the room, then hands over to a game or tool.
+import { $, t, nav } from './app.js';
+import { modal, closeModal } from './ui.js';
+import * as audio from './audio.js';
+
+let session = 0; // cancels a pending setup when the player leaves
+
+export function cancelMic() {
+  session++;
+  audio.closeMic();
+}
+
+/** Runs next() once the microphone is open and calibrated. */
+export function withMic(next) {
+  if (audio.isOpen() && audio.isCalibrated()) return next();
+  modal(`<div class="big">🎤</div><h2>${t('ready')}</h2><p>${t('micWhy')}</p><p class="note">🔒 ${t('privacy')}</p>`,
+    [[t('menu'), nav.home], [t('micStart'), () => prepare(next), true]], nav.home);
+}
+
+async function prepare(next) {
+  const mine = ++session;
+  $('sheet').querySelectorAll('button').forEach((b) => { b.disabled = b.classList.contains('primary'); });
+  try {
+    await audio.openMic();
+  } catch (err) {
+    if (mine !== session) return;
+    const text = { NotAllowedError: 'micDenied', SecurityError: 'micDenied', NotFoundError: 'micMissing' }[err?.name] || 'micError';
+    return modal(`<canvas class="mascot" data-mood="sad"></canvas><p>${t(text)}</p>`, [[t('menu'), nav.home], [t('tryAgain'), () => prepare(next), true]], nav.home);
+  }
+  if (mine !== session) return audio.closeMic();
+  if (audio.isCalibrated()) { closeModal(); return next(); }
+  await measure(next, mine);
+}
+
+async function measure(next, mine) {
+  modal(`<div class="big">🤫</div><h2>${t('quiet')}</h2><p>${t('quietWhy')}</p><div class="bar"><i class="fill"></i></div>`, [], nav.home);
+  const noisy = await audio.calibrate();
+  if (mine !== session) return;
+  if (!noisy) { closeModal(); return next(); }
+  modal(`<div class="big">📢</div><h2>${t('noisy')}</h2><p>${t('noisyWhy')}</p>`,
+    [[t('playAnyway'), () => { closeModal(); next(); }], [t('tryAgain'), () => measure(next, mine), true]], nav.home);
+}
+
