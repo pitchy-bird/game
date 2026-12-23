@@ -5,7 +5,7 @@ import { withMic } from './mic.js';
 import { LEVELS } from './lessons.js';
 import { STRINGS_MIDI, midiToFreq, freqToMidi, centsOff, parseNote } from './notes.js';
 import { newlyAwarded } from './panels.js';
-import { staffSvg } from './staff.js';
+import { staffSvg, boardSvg } from './staff.js';
 import * as store from './storage.js';
 import * as audio from './audio.js';
 
@@ -105,7 +105,7 @@ export const openHold = () => withMic(() => {
     done = false;
     setTarget(note);
     $('holdNotes').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.note) === note)));
-    $('holdNote').innerHTML = `${staffSvg(note)}<span><b>${label(note)}</b><small>${fingerText(note)}</small></span>`;
+    $('holdNote').innerHTML = `${boardSvg(note)}${staffSvg(note)}<span><b>${label(note)}</b><small>${fingerText(note)}</small></span>`;
     $('balloon').className = '';
     $('holdAgain').hidden = true;
     $('holdHint').textContent = t('holdStart');

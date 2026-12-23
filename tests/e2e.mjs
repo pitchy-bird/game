@@ -1,7 +1,7 @@
 // Plays the real app in Chromium with a synthetic "violin". Independent scenarios run side by side.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { launch } from './helpers.mjs';
+import { launch, engine } from './helpers.mjs';
 
 await mkdir('test-results', { recursive: true });
 const app = await launch(8099);
@@ -33,6 +33,9 @@ const scenarios = {
     await page.waitForTimeout(6500);
     await shot(page, 'play');
     assert.match(await page.textContent('#nextNote'), /simi/);
+    assert.equal(await page.locator('#nextNote .board-pic').count(), 1);
+    await page.click('#nextNote');
+    assert.equal(await page.locator('#nextNote .staff').count(), 1);
     await page.goBack(); // back pauses the game instead of leaving it
     const frozen = await page.textContent('#score');
     await page.waitForTimeout(1200);
@@ -74,7 +77,7 @@ const scenarios = {
       assert.equal(await page.locator('#modal').isVisible(), false, id);
     }
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await context.setOffline(true);
+    if (engine !== 'webkit') await context.setOffline(true); // Playwright's WebKit cannot reload offline
     await page.reload();
     assert.ok(await page.locator('.lesson').count() > 10);
     await page.click('footer a');
@@ -143,6 +146,7 @@ const scenarios = {
     await page.click('#metroToggle');
     await page.waitForSelector('#metroDots i.on:nth-child(3)', { timeout: 5000 });
     await shot(page, 'metronome');
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('canvas.mascot')].filter((c) => c.clientWidth && c.width !== c.height).map((c) => c.id)), []);
     await page.click('#toolBack');
     assert.deepEqual((await saved(page)).metronome, { bpm: 76, beats: 3 });
 
@@ -237,7 +241,7 @@ const scenarios = {
 
 try {
   const outcomes = await Promise.allSettled(Object.entries(scenarios).map(async ([name, run]) => {
-    try { await run(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n', e.stack); throw e; }
+    try { await run(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n', e.stack, '\nscreens:', await app.state()); throw e; }
   }));
   assert.deepEqual(app.errors, []);
   if (outcomes.some((o) => o.status === 'rejected')) process.exitCode = 1;

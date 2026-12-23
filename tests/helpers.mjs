@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { serve } from '../scripts/serve.mjs';
 
 const playwright = createRequire(import.meta.url)('playwright');
-const engine = process.env.BROWSER || 'chromium'; // or webkit (Safari), firefox
+export const engine = process.env.BROWSER || 'chromium'; // or webkit (Safari), firefox
 
 // window.__mode: 'follow' plays the target note, 'silent' plays nothing, a number plays that MIDI note.
 export const fakeMic = () => {
@@ -32,12 +32,19 @@ export async function launch(port) {
   const server = await serve(port);
   const browser = await playwright[engine].launch(engine === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : {});
   const errors = [];
+  const pages = [];
   return {
+    /** What every open page shows, for failure reports. */
+    async state() {
+      const open = pages.filter((p) => !p.isClosed());
+      return Promise.all(open.map((p) => p.evaluate(() => [...document.querySelectorAll('main:not([hidden]) h1, #sheet, #hint, #score, #dialHint, #holdTime')].filter((e) => e.offsetParent).map((e) => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 160)).join(' | ')).catch(String)));
+    },
     errors,
     /** saved: progress to start with (the tutorial counts as seen unless told otherwise). */
     async open(viewport, { saved = {}, mic = fakeMic, ...options } = {}) {
       const context = await browser.newContext({ viewport, locale: 'az-AZ', ...options });
       const page = await context.newPage();
+      pages.push(page);
       page.on('pageerror', (e) => errors.push(e.message));
       page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
       await page.addInitScript(mic);
