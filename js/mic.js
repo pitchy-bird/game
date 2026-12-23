@@ -1,5 +1,5 @@
 // Asks for the microphone, measures the room, then hands over to a game or tool.
-import { onAway } from './away.js';
+import { onAway, isAway, inFront } from './away.js';
 import { $, t, nav } from './app.js';
 import { modal, closeModal } from './ui.js';
 import * as audio from './audio.js';
@@ -25,6 +25,11 @@ async function prepare(next) {
   $('sheet').querySelectorAll('button').forEach((b) => { b.disabled = b.classList.contains('primary'); });
   try {
     await audio.openMic();
+    if (isAway()) { // the player left while the permission question was open
+      audio.closeMic();
+      await inFront();
+      await audio.openMic();
+    }
   } catch (err) {
     if (mine !== session) return;
     const text = { NotAllowedError: 'micDenied', SecurityError: 'micDenied', NotFoundError: 'micMissing' }[err?.name] || 'micError';
