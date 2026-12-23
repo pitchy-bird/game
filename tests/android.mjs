@@ -19,6 +19,8 @@ async function shot(name) {
   const raw = await device.shell('screencap');
   const [w, h] = [raw.readUInt32LE(0), raw.readUInt32LE(4)];
   const head = raw.length - w * h * 4;
+  const at = head + (20 * w + (w >> 1)) * 4;
+  if (name === 'home') note(`status bar colour: ${raw.subarray(at, at + 3).toString('hex')}`);
   const [W, H] = [Math.floor(w / 3), Math.floor(h / 3)];
   const rows = Buffer.alloc((W * 3 + 1) * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let c = 0; c < 3; c++) {
@@ -77,7 +79,7 @@ try {
   step = 'back button leaves a tool';
   await page.click('[data-tool="metronome"]');
   await page.waitForSelector('#metroToggle');
-  await device.input.press('Back');
+  await sh('input keyevent KEYCODE_BACK');
   await page.waitForSelector('#home', { state: 'visible' });
 
   step = 'a lesson with a synthetic violin';
@@ -94,11 +96,11 @@ try {
   note(`fps in game: ${fps}; score ${await page.textContent('#score')}`);
 
   step = 'back button pauses, home button closes the microphone';
-  await device.input.press('Back');
+  await sh('input keyevent KEYCODE_BACK');
   await page.waitForSelector('#sheet', { state: 'visible' });
   assert.match(await foreground(), new RegExp(PKG));
   await primary();
-  await device.input.press('Home');
+  await sh('input keyevent KEYCODE_HOME');
   await new Promise((r) => setTimeout(r, 1500));
   await sh(`am start -W -n ${PKG}/.MainActivity`);
   await page.waitForFunction(() => !document.hidden);
@@ -108,7 +110,7 @@ try {
 
   step = 'back on the home screen leaves the app';
   await page.waitForTimeout(500);
-  await device.input.press('Back');
+  await sh('input keyevent KEYCODE_BACK');
   await new Promise((r) => setTimeout(r, 1500));
   assert.doesNotMatch(await foreground(), new RegExp(PKG));
   assert.deepEqual(errors, []);

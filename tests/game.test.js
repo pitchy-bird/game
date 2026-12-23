@@ -230,3 +230,19 @@ test('transfer codes round-trip and refuse anything else', () => {
   assert.deepEqual(JSON.parse(importCode(' ' + exportCode(s).replace(/(.{40})/g, '$1\n'))), s);
   for (const bad of ['', 'PB1.', 'PB1.!!!', 'hello', exportCode(s).slice(0, -9), 'PB1.' + btoa('{}')]) assert.equal(importCode(bad), null, bad.slice(0, 20));
 });
+
+test('damaged values inside saved progress are repaired', () => {
+  const read = (saved) => load({ getItem: () => JSON.stringify(saved) }, 'az');
+  for (const junk of ['x', -5, 1e12, null, [1], { a: 1 }, true]) {
+    const s = read({ stars: { open: junk, '<b>': 3 }, notes: { 66: junk }, log: { '2026-01-05': junk, nope: {} }, days: { last: junk, streak: junk }, hold: { 62: junk }, games: junk });
+    assert.ok(s.stars.open >= 0 && s.stars.open <= 3);
+    assert.equal(Object.keys(s.stars).length, 1);
+    assert.equal(typeof s.notes[66].recent, 'string');
+    assert.deepEqual(Object.keys(s.log), ['2026-01-05']);
+    assert.deepEqual(s.days, { last: '', streak: 0 });
+    assert.ok(s.games >= 0 && s.hold[62] >= 0);
+  }
+  const good = defaults();
+  Object.assign(good, { games: 4, stars: { open: 3 }, medals: { open: 1 }, best: { open: 195 }, hold: { 62: 4.5 }, notes: { 66: { hit: 2, miss: 1, recent: '101' } }, log: { '2026-01-05': { gates: 9, precise: 7, seconds: 61.5, tries: 11 } }, days: { last: '2026-01-05', streak: 2 }, achievements: ['first'] });
+  assert.deepEqual(read(good), good);
+});
