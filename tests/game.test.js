@@ -285,3 +285,15 @@ test('weak notes remember whether the child plays flat or sharp', () => {
     assert.ok(weak.length && weak.every((w) => Math.sign(w.off) === sign && Math.abs(w.off - cents) < 3), JSON.stringify(weak));
   }
 });
+
+test('a violin that is out of tune is told apart from a wrong finger', () => {
+  const round = (off) => {
+    const g = new Game({ lesson: LESSONS[1], level: 'easy' });
+    while (!g.over && g.seconds < 200) g.update(DT, midiToFreq(g.target.note + off(g.target.note) / 100));
+    return g.mistuned;
+  };
+  assert.ok(Math.abs(round(() => -30) + 30) < 2);
+  assert.ok(Math.abs(round(() => 25) - 25) < 2);
+  assert.equal(round(() => 5), 0);
+  assert.equal(round((n) => (n === 66 ? -35 : 2)), 0);
+});

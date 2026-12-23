@@ -221,7 +221,9 @@ function finish() {
     ${gifts.map((r) => `<p class="gift">🎁 ${t('newReward')} <b>${local(r)}</b></p>`).join('')}
     ${fresh.map((a) => `<p class="gift">${a.icon} ${t('newAward')} <b>${local(a)}</b></p>`).join('')}
     ${tip ? `<p>${t(tip)}</p>` : ''}
-    ${weak ? `<p>${t('weak')}</p><ul class="leans">${weak}</ul>` : ''}`, actions, nav.home);
+    ${g.mistuned ? `<p>${t(g.mistuned < 0 ? 'allFlat' : 'allSharp')}</p><button class="btn" id="goTune">🎻 ${t('tuner')}</button>` : ''}
+    ${weak && !g.mistuned ? `<p>${t('weak')}</p><ul class="leans">${weak}</ul>` : ''}`, actions, nav.home);
+  if ($('goTune')) $('goTune').onclick = () => { closeModal(); nav.tuner(); };
 }
 
 export function pause() {
