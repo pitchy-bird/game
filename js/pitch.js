@@ -132,6 +132,29 @@ function upperOctave(buf, sampleRate, midi, low, options) {
 }
 
 /**
+ * Some vowels have a second overtone far louder than the note itself and read an octave high.
+ * Then neighbouring periods differ but every second one is the same. In a real higher note
+ * neighbours are the same, and in noise the second one differs just as much.
+ */
+function alternates(buf, period) {
+  const start = Math.ceil(period * 2) + 1;
+  const ago = (i, time) => {
+    const whole = Math.floor(time);
+    return buf[i - whole] + (buf[i - whole - 1] - buf[i - whole]) * (time - whole);
+  };
+  let one = 0;
+  let two = 0;
+  let sum = 0;
+  for (let i = start; i < buf.length; i++) {
+    const before = ago(i, period);
+    one += (buf[i] - before) ** 2;
+    two += (buf[i] - ago(i, period * 2)) ** 2;
+    sum += (buf[i] + before) ** 2;
+  }
+  return one > 0.12 ** 2 * sum && two < 0.4 * one;
+}
+
+/**
  * Like detectPitch, but forgives the commonest slip of beginners: the bow also touches the next open string.
  * If the plain result is not the expected note, each neighbouring open string is taken out of the sound
  * and the remainder is listened to again. Only a remainder that really is the expected note counts.
@@ -141,6 +164,7 @@ export function detectNote(buf, sampleRate, midi, options = {}) {
   if (plain > 0 && Math.abs(centsOff(plain, midi)) < 100) return plain;
   const level = rms(buf);
   if (level < (options.gate ?? 0.01)) return plain;
+  if (plain > 0 && Math.abs(centsOff(plain, midi + 12)) < 60 && alternates(buf, sampleRate / plain)) return plain / 2;
   const at = STRINGS_MIDI.indexOf(fingering(midi).string);
   // Third finger: the note is an octave above the lower open string, so both share all overtones.
   if (plain > 0 && STRINGS_MIDI[at - 1] === midi - 12 && Math.abs(centsOff(plain, midi - 12)) < 60) return upperOctave(buf, sampleRate, midi, plain, options);
