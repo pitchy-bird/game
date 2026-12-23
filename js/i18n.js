@@ -11,7 +11,7 @@ export const STRINGS = {
     // settings
     settings: 'Parametrlər', language: 'Dil', names: 'Nota adları', solfege: 'Do Re Mi', letters: 'C D E', level: 'Çətinlik', easy: 'Asan', medium: 'Orta', hard: 'Çətin',
     mode: 'Rejim', game: 'Oyun', practice: 'Məşq', practiceWhy: 'Məşqdə boru səni gözləyir, ürək itmir, ulduz verilmir.', listen: 'Notanı əvvəlcə eşit', sound: 'Səs effektləri', hints: 'Not və barmaq köməyi',
-    tuning: 'Lya səsi (Hz)', unlockAll: 'Bütün dərslər açıq (müəllim üçün)', on: 'Bəli', off: 'Xeyr', close: 'Bağla', recalibrate: '🤫 Otağı yenidən ölç', recalibrated: 'Növbəti oyunda otağın səsi yenidən ölçüləcək.',
+    tuning: 'Lya səsi (Hz)', anyOctave: 'İstənilən oktava', anyOctaveWhy: 'Oxuyanlar üçün: notanı öz səs hündürlüyündə oxumaq olar. Skripkada söndür.', unlockAll: 'Bütün dərslər açıq (müəllim üçün)', on: 'Bəli', off: 'Xeyr', close: 'Bağla', recalibrate: '🤫 Otağı yenidən ölç', recalibrated: 'Növbəti oyunda otağın səsi yenidən ölçüləcək.',
     reset: 'Nəticələri sil', resetSure: 'Bütün ulduzlar və nəticələr silinsin? Geri qaytarmaq olmaz.', resetYes: 'Bəli, sil', cancel: 'Yox',
     // microphone
     ready: 'Hazırsan?', micWhy: 'Mikrofona icazə ver ki, quş səsini eşitsin.', micStart: 'Mikrofonu aç', quiet: 'Şşş… 2 saniyə sakit ol', quietWhy: 'Otağın səsini ölçürəm.',
@@ -47,7 +47,7 @@ export const STRINGS = {
     tuner: 'Tuner', hold: 'Long note', quiz: 'Note quiz', metronome: 'Metronome', bpm: 'beats per minute', wardrobe: 'Outfits', awards: 'Awards', report: 'Weekly report',
     settings: 'Settings', language: 'Language', names: 'Note names', solfege: 'Do Re Mi', letters: 'C D E', level: 'Difficulty', easy: 'Easy', medium: 'Medium', hard: 'Hard',
     mode: 'Mode', game: 'Game', practice: 'Practice', practiceWhy: 'In practice the gate waits for you. No hearts lost, no stars given.', listen: 'Hear the note first', sound: 'Sound effects', hints: 'Staff and finger help',
-    tuning: 'A string pitch (Hz)', unlockAll: 'All lessons open (for teachers)', on: 'Yes', off: 'No', close: 'Close', recalibrate: '🤫 Measure the room again', recalibrated: 'The room will be measured again in the next game.',
+    tuning: 'A string pitch (Hz)', anyOctave: 'Any octave', anyOctaveWhy: 'For singers: sing the note in your own range. Keep it off for the violin.', unlockAll: 'All lessons open (for teachers)', on: 'Yes', off: 'No', close: 'Close', recalibrate: '🤫 Measure the room again', recalibrated: 'The room will be measured again in the next game.',
     reset: 'Erase progress', resetSure: 'Erase all stars and results? This cannot be undone.', resetYes: 'Yes, erase', cancel: 'No',
     ready: 'Ready?', micWhy: 'Allow the microphone so the bird can hear you.', micStart: 'Turn on microphone', quiet: 'Shh… stay quiet for 2 seconds', quietWhy: 'Measuring the room noise.',
     noisy: 'It is noisy here', noisyWhy: 'The bird hears you better in a quieter place.', tryAgain: 'Try again', playAnyway: 'Play anyway',

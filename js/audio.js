@@ -1,5 +1,6 @@
 // Microphone capture, calibration and the reference tone.
-import { detectPitch, rms, gateFromNoise, PitchTracker } from './pitch.js';
+import { detectPitch, rms, MIN_HZ, LOW_VOICE_HZ, gateFromNoise, PitchTracker } from './pitch.js';
+import { nearestOctave } from './notes.js';
 
 let ctx = null;
 let stream = null;
@@ -63,11 +64,15 @@ export async function calibrate(ms = 1800) {
   return gate >= NOISY;
 }
 
-/** Current stable frequency in Hz, or -1. */
-export function readPitch() {
+/**
+ * Current stable frequency in Hz, or -1.
+ * With `octaveOf` (a MIDI note) any octave counts, so low voices can sing along.
+ */
+export function readPitch(octaveOf = null) {
   if (!analyser || isMuted()) return -1;
   analyser.getFloatTimeDomainData(buf);
-  return tracker.push(detectPitch(buf, ctx.sampleRate, { gate: gate ?? 0.01 }));
+  const freq = tracker.push(detectPitch(buf, ctx.sampleRate, { gate: gate ?? 0.01, minHz: octaveOf === null ? MIN_HZ : LOW_VOICE_HZ }));
+  return freq > 0 && octaveOf !== null ? nearestOctave(freq, octaveOf) : freq;
 }
 
 // Overtones of a soft bowed string: also audible on small phone speakers.

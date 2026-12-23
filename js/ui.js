@@ -98,7 +98,7 @@ function paint(now) {
     const size = canvas.clientWidth;
     if (!size) continue;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (canvas.width !== Math.round(size * dpr)) canvas.width = canvas.height = Math.round(size * dpr);
+    if (canvas.height !== Math.round(size * dpr)) canvas.width = canvas.height = Math.round(size * dpr);
     const c = canvas.getContext('2d');
     const time = calm.matches ? 0 : now / 1000;
     c.setTransform(1, 0, 0, 1, 0, 0);

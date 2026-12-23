@@ -3,6 +3,7 @@ import { freqToMidi, midiToFreq } from './notes.js';
 
 export const MIN_HZ = 150;
 export const MAX_HZ = 1100;
+export const LOW_VOICE_HZ = 75; // when any octave is accepted
 
 export function rms(buf) {
   let s = 0;
@@ -10,28 +11,29 @@ export function rms(buf) {
   return Math.sqrt(s / buf.length);
 }
 
-export function detectPitch(buf, sampleRate, { gate = 0.01, threshold = 0.15 } = {}) {
+let scratch = new Float32Array(0);
+
+export function detectPitch(buf, sampleRate, { gate = 0.01, threshold = 0.15, minHz = MIN_HZ } = {}) {
   if (rms(buf) < gate) return -1;
-  const maxTau = Math.min(Math.floor(sampleRate / MIN_HZ) + 2, buf.length >> 1);
+  const maxTau = Math.min(Math.floor(sampleRate / minHz) + 2, buf.length >> 1);
   const minTau = Math.max(2, Math.floor(sampleRate / MAX_HZ));
   const win = buf.length - maxTau;
-  const d = new Float32Array(maxTau);
+  if (scratch.length < maxTau) scratch = new Float32Array(maxTau);
+  const d = scratch;
   d[0] = 1;
   let running = 0;
-  for (let tau = 1; tau < maxTau; tau++) {
+  let tau = -1;
+  for (let t = 1; t < maxTau; t++) {
     let sum = 0;
     for (let i = 0; i < win; i++) {
-      const x = buf[i] - buf[i + tau];
+      const x = buf[i] - buf[i + t];
       sum += x * x;
     }
     running += sum;
-    d[tau] = running ? (sum * tau) / running : 1;
-  }
-  let tau = -1;
-  for (let t = minTau; t < maxTau - 1; t++) {
-    if (d[t] < threshold) {
-      while (t + 1 < maxTau - 1 && d[t + 1] < d[t]) t++;
-      tau = t;
+    d[t] = running ? (sum * t) / running : 1;
+    // The first dip below the threshold is the period: stop once it starts to rise again.
+    if (t > minTau && d[t - 1] < threshold && d[t] >= d[t - 1]) {
+      tau = t - 1;
       break;
     }
   }
@@ -40,7 +42,7 @@ export function detectPitch(buf, sampleRate, { gate = 0.01, threshold = 0.15 } =
   const den = a - 2 * b + c;
   const refined = den ? tau + (a - c) / (2 * den) : tau;
   const freq = sampleRate / refined;
-  return freq >= MIN_HZ && freq <= MAX_HZ ? freq : -1;
+  return freq >= minHz && freq <= MAX_HZ ? freq : -1;
 }
 
 export class PitchTracker {
