@@ -160,6 +160,40 @@ const scenarios = {
     await context.close();
   },
 
+  async 'writing and playing your own song'() {
+    const { context, page } = await app.open(PHONE);
+    await page.click('[data-song="new"]');
+    assert.equal(await page.locator('#songSave').isDisabled(), true);
+    await page.fill('#songName', 'Layla & <i>');
+    for (const midi of [62, 64, 66]) await page.click(`[data-midi="${midi}"]`);
+    await page.click('[data-length="2"]');
+    await page.click('[data-midi="69"]');
+    assert.equal(await page.inputValue('#songCode'), 'D4 E4 F#4 A4:2');
+    await page.click('[data-index="0"]');
+    await page.fill('#songCode', 'nonsense');
+    await page.locator('#songCode').blur();
+    assert.equal(await page.inputValue('#songCode'), 'E4 F#4 A4:2');
+    await shot(page, 'composer');
+    await page.click('#songSave');
+    await page.reload();
+    const song = page.locator('.songs .chip').first();
+    assert.match(await song.textContent(), /Layla {2}i/);
+    await song.click();
+    await primary(page);
+    await primary(page);
+    await page.waitForSelector('#sheet .modes');
+    await primary(page);
+    await result(page);
+    assert.match(await page.textContent('#sheet'), /3\/3/);
+    await button(page, 'Menyu');
+    await page.locator('.songs .chip').first().click();
+    await button(page, 'Dəyiş');
+    await page.click('#songDelete');
+    await button(page, 'Bəli, sil');
+    assert.equal(await page.locator('.songs .chip').count(), 1);
+    await context.close();
+  },
+
   async 'microphone refused'() {
     const refuse = () => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; };
     const { context, page } = await app.open(PHONE, { mic: refuse });

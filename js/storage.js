@@ -1,6 +1,6 @@
 // Progress, statistics, achievements. Everything stays on the device.
 import { BIRD_COLORS, OUTFITS } from './rewards.js';
-import { LESSONS } from './lessons.js';
+import { LESSONS, cleanSongs } from './lessons.js';
 
 const KEY = 'pitchybird.v1';
 const LOG_DAYS = 60;
@@ -34,6 +34,7 @@ export function defaults(lang = 'az') {
     days: { last: '', streak: 0 },
     log: {}, // day → { gates, precise, seconds, tries }
     achievements: [],
+    songs: [], // the player's own songs: { id, name, notes, beats }
   };
 }
 
@@ -64,6 +65,7 @@ export function load(storage, lang) {
   }
   const clean = defaults(lang);
   for (const [key, options] of Object.entries(ALLOWED)) if (!options.includes(base.settings[key])) base.settings[key] = clean.settings[key];
+  base.songs = cleanSongs(base.songs);
   const { metronome: m } = base;
   if (!(m.bpm >= 40 && m.bpm <= 208) || ![2, 3, 4].includes(m.beats)) base.metronome = clean.metronome;
   if (!BIRD_COLORS.some((c) => c.id === base.look.color)) base.look.color = 'yellow';
@@ -99,6 +101,8 @@ export function recordPractice(state, { gates = 0, precise = 0, seconds = 0, tri
 
 /** The streak still alive today: it is lost once a whole day is skipped. */
 export const currentStreak = (state, today = dayKey()) => (state.days.last >= addDays(today, -1) ? state.days.streak : 0);
+
+export const goalReached = (state, today = dayKey()) => (state.log[today]?.gates || 0) >= DAILY_GOAL;
 
 export function awardNew(state) {
   const fresh = ACHIEVEMENTS.filter((a) => !state.achievements.includes(a.id) && a.test(state));

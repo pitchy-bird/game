@@ -161,6 +161,20 @@ footer a { color: var(--blue); }
 .metro input { width: 100%; height: 36px; accent-color: #e06200; }
 .metro .seg { width: 100%; }
 
+.field { width: 100%; font: inherit; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; min-height: 48px; }
+.field:focus { outline: none; border-color: var(--blue); }
+.song-notes { display: flex; flex-wrap: wrap; gap: 5px; min-height: 52px; max-height: 170px; overflow: auto; align-content: flex-start; align-items: center; justify-content: center; margin-bottom: 12px; }
+.song-notes button { background: var(--yellow); border-radius: 12px; padding: 8px 10px; min-width: 44px; max-width: 110px; min-height: 44px; }
+.song-notes small { margin-left: 4px; opacity: .75; }
+.board { display: grid; gap: 7px; }
+.string-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.string-row button { background: #fff; border-radius: 12px; min-height: 48px; padding: 2px; font-size: clamp(.78rem, 3.5vw, 1rem); box-shadow: 0 3px 0 var(--line); }
+.string-row .open { background: var(--blue); color: #fff; box-shadow: 0 3px 0 var(--navy); }
+.string-row button:active { transform: translateY(3px); box-shadow: none; }
+#toolBody .btn:disabled, #toolBody .chip:disabled { opacity: .45; cursor: default; }
+.songs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 18px 14px; }
+.songs .chip { background: var(--pale); }
+
 /* dialogs */
 .modal { position: fixed; inset: 0; background: rgba(20, 34, 77, .6); display: grid; place-items: center; padding: calc(12px + var(--top)) 14px calc(12px + var(--bottom)); z-index: 10; }
 .sheet { width: min(480px, 100%); max-height: 100%; overflow: auto; overscroll-behavior: contain; text-align: center; animation: pop .22s ease-out; outline: none; }
@@ -207,7 +221,8 @@ footer a { color: var(--blue); }
 .bars li i { width: 22px; flex: none; height: calc((100% - 46px) * var(--h)); background: var(--blue); border-radius: 4px 4px 0 0; }
 .bars .value { font-size: .8rem; }
 .bars small { border-top: 2px solid var(--line); width: 100%; padding-top: 3px; color: var(--soft); }
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: #fff; border-radius: 16px; padding: 12px 18px; z-index: 30; animation: pop .2s; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: #fff; border-radius: 16px; padding: 12px 18px; z-index: 30; animation: rise .25s ease-out; }
+@keyframes rise { from { transform: translate(-50%, 20px); opacity: 0; } }
 .confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 20; }
 .confetti i { position: absolute; top: -16px; width: 10px; height: 16px; border-radius: 3px; animation: fall linear forwards; }
 @keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
