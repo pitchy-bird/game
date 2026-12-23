@@ -20,6 +20,7 @@ export function show(name, { onLeave = null, onBack = null } = {}) {
   leaveScreen = onLeave;
   screenBack = onBack;
   for (const id of SCREENS) $(id).hidden = id !== name;
+  document.querySelector('.confetti')?.remove();
   window.scrollTo(0, 0);
   syncHistory();
 }
@@ -99,7 +100,8 @@ function paint(now) {
     const size = canvas.clientWidth;
     if (!size) continue;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (canvas.height !== Math.round(size * dpr)) canvas.width = canvas.height = Math.round(size * dpr);
+    const pixels = Math.round(size * dpr);
+    if (canvas.width !== pixels || canvas.height !== pixels) canvas.width = canvas.height = pixels; // a new canvas is 300 × 150
     const c = canvas.getContext('2d');
     const time = calm.matches ? 0 : now / 1000;
     c.setTransform(1, 0, 0, 1, 0, 0);

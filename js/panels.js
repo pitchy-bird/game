@@ -47,14 +47,14 @@ export function openSettings() {
     ['level', 'level', [['easy', t('easy')], ['medium', t('medium')], ['hard', t('hard')]]],
     ['mode', 'practice', [[false, t('game')], [true, t('practice')]], 'practiceWhy'],
     ['listen', 'listen', yesNo],
-    ['hints', 'hints', yesNo],
+    ['hints', 'hints', [['board', t('board')], ['staff', t('staff')], ['off', t('off')]]],
     ['sound', 'sound', yesNo],
     ['tuning', 'tuning', [[440, '440'], [441, '441'], [442, '442']]],
     ['anyOctave', 'anyOctave', yesNo, 'anyOctaveWhy'],
     ['unlockAll', 'unlockAll', yesNo],
   ];
   const scroll = $('sheet').querySelector('.settings') ? $('sheet').scrollTop : 0;
-  modal(`<h2>${t('settings')}</h2><div class="actions top"><button class="btn" id="players">👥 ${t('players')}</button><button class="btn" id="transfer">📲 ${t('transfer')}</button></div><div class="settings"></div><div class="actions"><button class="btn" id="recalibrate">${t('recalibrate')}</button><button class="btn danger" id="reset">${t('reset')}</button></div>`, [[t('close'), done, true]], done);
+  modal(`<h2>${t('settings')}</h2><div class="actions top"><button class="btn" id="players">👥 ${t('players')}</button><button class="btn" id="transfer">📲 ${t('transferShort')}</button></div><div class="settings"></div><div class="actions"><button class="btn" id="recalibrate">${t('recalibrate')}</button><button class="btn danger" id="reset">${t('reset')}</button></div>`, [[t('close'), done, true]], done);
   for (const [title, key, options, why] of groups) {
     const wrap = document.createElement('div');
     wrap.className = 'setting';

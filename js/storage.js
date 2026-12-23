@@ -26,7 +26,7 @@ export const ACHIEVEMENTS = [
 
 export function defaults(lang = 'az') {
   return {
-    settings: { lang, names: 'solfege', level: 'easy', practice: false, listen: true, sound: true, hints: true, tuning: 440, anyOctave: false, unlockAll: false },
+    settings: { lang, names: 'solfege', level: 'easy', practice: false, listen: true, sound: true, hints: 'board', tuning: 440, anyOctave: false, unlockAll: false },
     look: { color: 'yellow', outfit: 'none' },
     metronome: { bpm: 72, beats: 4 },
     tutorial: false,
@@ -41,7 +41,7 @@ export function defaults(lang = 'az') {
 
 const ALLOWED = {
   lang: ['az', 'en'], names: ['solfege', 'letters'], level: ['easy', 'medium', 'hard'], tuning: [440, 441, 442],
-  practice: [true, false], listen: [true, false], sound: [true, false], hints: [true, false], anyOctave: [true, false], unlockAll: [true, false],
+  practice: [true, false], listen: [true, false], sound: [true, false], hints: ['board', 'staff', 'off'], anyOctave: [true, false], unlockAll: [true, false],
 };
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 

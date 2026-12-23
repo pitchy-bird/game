@@ -6,7 +6,7 @@ import { $, t, state, settings, persist, label, local, starText, fingerText, set
 import { modal, closeModal, show, screen, confetti } from './ui.js';
 import { withMic } from './mic.js';
 import { newRewards } from './rewards.js';
-import { staffSvg } from './staff.js';
+import { staffSvg, boardSvg } from './staff.js';
 import * as store from './storage.js';
 import * as audio from './audio.js';
 import { Renderer } from './render.js';
@@ -72,7 +72,7 @@ function begin() {
   if (screen() !== 'play') show('play', { onLeave: leave, onBack: pause });
   closeModal();
   $('nextNote').replaceChildren();
-  $('nextNote').hidden = !settings.hints;
+  $('nextNote').hidden = settings.hints === 'off';
   renderer ||= new Renderer($('game'));
   renderer.reset();
   fit();
@@ -111,10 +111,16 @@ function draw(now, dt, freq) {
   renderer.draw(game, { time: now / 1000, dt, label, singing: freq > 0, look: state.look, countdown });
 }
 
+function showHint(midi) {
+  if (settings.hints === 'off') return;
+  $('nextNote').innerHTML = `${(settings.hints === 'staff' ? staffSvg : boardSvg)(midi)}<span><b>${label(midi)}</b><small>${fingerText(midi)}</small></span>`;
+  $('nextNote').title = t('changeHint');
+}
+
 function aim(target) {
   lastTarget = target;
   setTarget(target.note);
-  if (settings.hints) $('nextNote').innerHTML = `${staffSvg(target.note)}<span><b>${label(target.note)}</b><small>${fingerText(target.note)}</small></span>`;
+  showHint(target.note);
   if (settings.listen) hear(target.note);
 }
 
@@ -225,6 +231,11 @@ export function pause() {
 }
 
 $('pauseBtn').onclick = pause;
+$('nextNote').onclick = () => {
+  settings.hints = settings.hints === 'staff' ? 'board' : 'staff';
+  persist();
+  if (lastTarget) showHint(lastTarget.note);
+};
 $('listenBtn').onclick = () => { const g = game?.target; if (g && !paused) hear(g.note); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('resize', () => {
