@@ -20,6 +20,7 @@ export const ACHIEVEMENTS = [
   { id: 'days3', icon: '📅', az: '3 gün ardıcıl', en: '3 days in a row', test: (s) => s.days.streak >= 3 },
   { id: 'days7', icon: '🏆', az: '7 gün ardıcıl', en: '7 days in a row', test: (s) => s.days.streak >= 7 },
   { id: 'gates500', icon: '🦅', az: '500 keçid', en: '500 gates', test: (s) => s.cleared >= 500 },
+  { id: 'gold', icon: '🥇', az: 'İlk qızıl medal', en: 'First gold medal', test: (s) => Object.values(s.medals).some((v) => v >= 3) },
   { id: 'songs', icon: '🎼', az: 'Bütün mahnılar', en: 'Every song', test: (s) => songs.every((l) => s.stars[l.id] > 0) },
 ];
 
@@ -30,7 +31,7 @@ export function defaults(lang = 'az') {
     metronome: { bpm: 72, beats: 4 },
     tutorial: false,
     games: 0, cleared: 0, bestStreak: 0,
-    stars: {}, best: {}, notes: {}, hold: {}, quiz: { perfect: 0 },
+    stars: {}, medals: {}, best: {}, notes: {}, hold: {}, quiz: { perfect: 0 },
     days: { last: '', streak: 0 },
     log: {}, // day → { gates, precise, seconds, tries }
     achievements: [],
@@ -110,6 +111,11 @@ export function awardNew(state) {
   return fresh;
 }
 
+/** 1 bronze, 2 silver, 3 gold: the hardest level on which a lesson got 3 stars. */
+export const MEDALS = ['', '🥉', '🥈', '🥇'];
+const LEVEL_ORDER = ['easy', 'medium', 'hard'];
+const lesson3 = (game) => !!game.lesson.notes && game.stars === 3;
+
 /** Applies a finished (or abandoned) round; returns newly unlocked achievements. */
 export function recordGame(state, game, today = dayKey()) {
   state.games++;
@@ -118,6 +124,7 @@ export function recordGame(state, game, today = dayKey()) {
   const id = game.lesson.id;
   if (!game.practice && !game.lesson.extra) {
     state.stars[id] = Math.max(state.stars[id] || 0, game.stars);
+    if (lesson3(game)) state.medals[id] = Math.max(state.medals[id] || 0, LEVEL_ORDER.indexOf(game.levelName) + 1);
     state.best[id] = Math.max(state.best[id] || 0, game.score);
   }
   recordPractice(state, { gates: game.cleared, precise: game.precise, seconds: game.seconds, tries: game.passed }, today);

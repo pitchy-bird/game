@@ -2,7 +2,8 @@
 import { createRequire } from 'node:module';
 import { serve } from '../scripts/serve.mjs';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
+const playwright = createRequire(import.meta.url)('playwright');
+const engine = process.env.BROWSER || 'chromium'; // or webkit (Safari), firefox
 
 // window.__mode: 'follow' plays the target note, 'silent' plays nothing, a number plays that MIDI note.
 export const fakeMic = () => {
@@ -29,7 +30,7 @@ export const fakeMic = () => {
 
 export async function launch(port) {
   const server = await serve(port);
-  const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const browser = await playwright[engine].launch(engine === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : {});
   const errors = [];
   return {
     errors,

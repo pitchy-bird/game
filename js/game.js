@@ -17,6 +17,7 @@ const GIVE_UP = 15;
 export class Game {
   constructor({ lesson, level = 'easy', practice = false, width = 800, random = Math.random }) {
     this.lesson = lesson;
+    this.levelName = level;
     this.level = LEVELS[level];
     this.practice = practice;
     this.width = width;

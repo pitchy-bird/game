@@ -21,7 +21,7 @@ export const STRINGS = {
     go: 'Uçaq!', howto: 'Borudakı notanı çal və ya oxu.', howtoPractice: 'Məşq rejimi: boru səni gözləyəcək, tələsmə.', melody: '🔊 Mahnını dinlə', stop: '⏹ Dayandır',
     paused: 'Fasilə', resume: 'Davam et', restart: 'Yenidən', menu: 'Menyu', next: 'Növbəti', pauseBtn: 'Fasilə', listenBtn: 'Notanı dinlə', back: 'Geri',
     win: 'Əla! Sən bacardın!', lose: 'Az qaldı! Bir də yoxla', flightOver: 'Əla uçuş idi!', practiceDone: 'Məşq tamamlandı!', score: 'Xal', record: 'Yeni rekord!', cleared: 'Keçid', inTune: 'Dəqiq nota', weak: 'Bu notaları məşq et:', newAward: 'Yeni nailiyyət!', newReward: 'Yeni geyim açıldı!',
-    tipStars: '3 ulduz üçün notaları dəqiq saxla.', tipPractice: 'Çətindirsə, məşq rejimini yoxla.', startPractice: 'Məşq et',
+    medals: ['', 'Bürünc medal!', 'Gümüş medal!', 'Qızıl medal!'], tipSilver: 'Gümüş medal üçün orta səviyyədə də 3 ulduz topla.', tipGold: 'Qızıl medal üçün çətin səviyyədə də 3 ulduz topla.', tipStars: '3 ulduz üçün notaları dəqiq saxla.', tipPractice: 'Çətindirsə, məşq rejimini yoxla.', startPractice: 'Məşq et',
     higher: '⬆️ bir az yuxarı', lower: '⬇️ bir az aşağı', great: '✅ Dəqiq!', silent: 'Səni eşitmirəm', listening: '👂 Dinlə…', waiting: 'Səni gözləyirəm…', cents: 'sent', perfect: 'Dəqiq!', combo: 'ardıcıl',
     string: '{n} simi', fingers: ['açıq sim', '1-ci barmaq', '2-ci barmaq', '3-cü barmaq', '4-cü barmaq'], low: 'aşağı', high: 'yuxarı',
     // tuner
@@ -58,7 +58,7 @@ export const STRINGS = {
     go: "Let's fly!", howto: 'Play or sing the note on the gate.', howtoPractice: 'Practice mode: the gate waits for you, take your time.', melody: '🔊 Hear the tune', stop: '⏹ Stop',
     paused: 'Paused', resume: 'Resume', restart: 'Restart', menu: 'Menu', next: 'Next', pauseBtn: 'Pause', listenBtn: 'Hear the note', back: 'Back',
     win: 'Great! You did it!', lose: 'So close! Try again', flightOver: 'What a flight!', practiceDone: 'Practice complete!', score: 'Score', record: 'New record!', cleared: 'Cleared', inTune: 'In tune', weak: 'Practise these notes:', newAward: 'New award!', newReward: 'New outfit unlocked!',
-    tipStars: 'Hold the notes in tune to earn 3 stars.', tipPractice: 'Too hard? Try practice mode.', startPractice: 'Practise',
+    medals: ['', 'Bronze medal!', 'Silver medal!', 'Gold medal!'], tipSilver: 'Earn 3 stars on medium for a silver medal.', tipGold: 'Earn 3 stars on hard for a gold medal.', tipStars: 'Hold the notes in tune to earn 3 stars.', tipPractice: 'Too hard? Try practice mode.', startPractice: 'Practise',
     higher: '⬆️ a bit higher', lower: '⬇️ a bit lower', great: '✅ Spot on!', silent: "I can't hear you", listening: '👂 Listen…', waiting: "I'm waiting for you…", cents: 'cents', perfect: 'Perfect!', combo: 'in a row',
     string: '{n} string', fingers: ['open string', '1st finger', '2nd finger', '3rd finger', '4th finger'], low: 'low', high: 'high',
     tunerHow: 'Play one string. When the dial turns green, it is in tune.', auto: 'Auto', tighten: '⬆️ Too low: tighten the string a little', loosen: '⬇️ Too high: loosen the string a little', tuned: '✅ In tune!', allTuned: '🎉 Your violin is in tune!', tunerSafe: 'Turn the peg very slowly. Young players: ask a grown-up to help.', playString: 'Hear it', far: 'Very far from this string',

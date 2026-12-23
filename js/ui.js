@@ -42,6 +42,7 @@ export function modal(html, actions = [], back = closeModal) {
     bar.append(b);
   }
   if (actions.length) $('sheet').append(bar);
+  $('sheet').setAttribute('aria-label', $('sheet').querySelector('h2, p')?.textContent || 'Pitchy Bird');
   $('modal').hidden = false;
   dialogBack = back;
   for (const id of SCREENS) $(id).inert = true;
