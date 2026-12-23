@@ -73,14 +73,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Virtual sound card
-        continue-on-error: true
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q pulseaudio
-          pulseaudio --start --exit-idle-time=-1
-          pactl load-module module-null-sink sink_name=dummy
-          pactl set-default-source dummy.monitor
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -88,7 +80,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -allow-host-audio
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio -memory 4096
           script: |
             adb install -g app-debug.apk
             node tests/android.mjs

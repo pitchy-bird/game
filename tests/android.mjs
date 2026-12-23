@@ -131,6 +131,8 @@ try {
   if (!soft) await shot('failure').catch(() => {});
   console.log(`::${soft ? 'warning' : 'error'} title=android::${step}: ${String(e.stack || e).slice(0, 1500).replace(/\n/g, '%0A')}`);
   if (!soft) process.exitCode = 1;
+  // An app crash shows up here; nothing at all means that the emulator itself has died.
+  console.log('crash log:', await Promise.race([sh('logcat -d -b crash -t 80').catch(() => 'device gone'), new Promise((r) => setTimeout(r, 8000, 'device gone'))]));
 }
 await device.close().catch(() => {});
 process.exit();
