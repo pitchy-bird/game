@@ -28,7 +28,7 @@ export const STRINGS = {
     higher: '⬆️ bir az yuxarı', lower: '⬇️ bir az aşağı', great: '✅ Dəqiq!', silent: 'Səni eşitmirəm', listening: '👂 Dinlə…', waiting: 'Səni gözləyirəm…', cents: 'sent', perfect: 'Dəqiq!', combo: 'ardıcıl',
     string: '{n} simi', fingers: ['açıq sim', '1-ci barmaq', '2-ci barmaq', '3-cü barmaq', '4-cü barmaq'], low: 'aşağı', high: 'yuxarı',
     // tuner
-    tunerHow: 'Bir simi çal. Göstərici yaşıl olanda sim köklənib.', auto: 'Avto', tighten: '⬆️ Aşağıdır: simi bir az dart', loosen: '⬇️ Yuxarıdır: simi bir az boşalt', tuned: '✅ Köklənib!', allTuned: '🎉 Skripka kökləndi!', tunerSafe: 'Burğunu çox yavaş döndər. Kiçiksənsə, böyükdən kömək istə.', playString: 'Səsini dinlə', far: 'Bu simdən çox uzaqdır',
+    tunerHow: 'Bir simi çal. Göstərici yaşıl olanda sim köklənib.', auto: 'Avto', tighten: '⬆️ Aşağıdır: simi bir az dart', loosen: '⬇️ Yuxarıdır: simi bir az boşalt', tuned: '✅ Köklənib!', allTuned: '🎉 Skripka kökləndi!', tunerSafe: 'Simi çox yavaş dart, tez dartsan qırıla bilər. Kiçiksənsə, böyükdən kömək istə.', playString: 'Səsini dinlə', far: 'Bu simdən çox uzaqdır',
     // long note
     holdHow: 'Notanı {n} saniyə dəqiq saxla, şar böyüsün!', holdPick: 'Nota seç', best: 'Ən yaxşı', seconds: 'san', holdWin: 'Şar uçdu! 🎈', holdAgain: 'Bir də', steady: 'Titrəmə', holdStart: 'Çalmağa başla…',
     // quiz
