@@ -272,3 +272,16 @@ test('the code stays readable for browsers from 2020 (Chrome 80, Safari 14)', ()
   const newer = /\|\|=|\?\?=|&&=|\.at\(|\.replaceAll\(|structuredClone|\.findLast|Object\.hasOwn|\.toSorted|\(\?<|\binset:|:has\(|aspect-ratio|\ddvh/;
   for (const [name, text] of files) assert.equal(newer.exec(text)?.[0], undefined, name);
 });
+
+test('weak notes remember whether the child plays flat or sharp', () => {
+  for (const [cents, sign] of [[-38, -1], [38, 1]]) {
+    const s = defaults();
+    const g = new Game({ lesson: LESSONS[0], level: 'medium' });
+    while (!g.over && g.seconds < 200) {
+      g.update(DT, midiToFreq(g.target.note + cents / 100));
+      for (const e of g.events.splice(0)) if (e.type === 'pass' || e.type === 'hit') recordNote(s, e.note, !!e.precise, e.cents);
+    }
+    const weak = weakNotes(s);
+    assert.ok(weak.length && weak.every((w) => Math.sign(w.off) === sign && Math.abs(w.off - cents) < 3), JSON.stringify(weak));
+  }
+});

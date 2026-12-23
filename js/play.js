@@ -2,7 +2,7 @@
 import { Game, BIRD_X } from './game.js';
 import { LESSONS } from './lessons.js';
 import { midiToFreq, centsOff, freqToMidi } from './notes.js';
-import { $, t, state, settings, persist, label, local, starText, fingerText, setTarget, nav } from './app.js';
+import { $, t, state, settings, persist, label, local, starText, fingerText, setTarget, nav, leanText } from './app.js';
 import { modal, closeModal, show, screen, confetti } from './ui.js';
 import { withMic } from './mic.js';
 import { newRewards } from './rewards.js';
@@ -145,13 +145,13 @@ function frame(now) {
   let over = false;
   for (const e of game.events.splice(0)) {
     if (e.type === 'pass') {
-      store.recordNote(state, e.note, e.precise);
+      store.recordNote(state, e.note, e.precise, e.cents);
       renderer.say(e.precise ? `${t('perfect')} +${e.points}` : `+${e.points}`, BIRD_X + 40, game.y - 45, e.precise ? '#8dffb8' : '#fff');
       if (e.precise) renderer.burst(BIRD_X, game.y);
       if (e.streak % 5 === 0) renderer.say(`🔥 ${e.streak} ${t('combo')}`, BIRD_X + 60, game.y - 90, '#ffc933');
     }
     if (e.type === 'hit') {
-      store.recordNote(state, e.note, false);
+      store.recordNote(state, e.note, false, e.cents);
       if (!game.practice) {
         renderer.hurt = 0.6;
         navigator.vibrate?.(120);
@@ -201,11 +201,13 @@ function finish() {
   if (settings.sound) audio.playNotes((good ? [72, 76, 79, 84] : [67, 62]).map(midiToFreq), 0.22, 0.25);
   const goal = !goalBefore && store.goalReached(state);
   if (g.stars === 3 || gifts.length || goal) confetti();
-  const weak = store.weakNotes(state).map((w) => label(w.midi)).join(', ');
+  const weak = store.weakNotes(state).map((w) => `<li><b>${label(w.midi)}</b> ${leanText(w.off)}</li>`).join('');
   const next = lesson.extra || !lesson.notes || !g.stars ? null : LESSONS[LESSONS.indexOf(lesson) + 1];
   const actions = [[t('menu'), nav.home]];
   if (!good || (!g.practice && lesson.notes && !g.stars)) actions.push([t('startPractice'), () => { settings.practice = true; persist(); begin(); }]);
-  actions.push([t('restart'), begin, !next]);
+  const forStars = g.practice && lesson.notes && !lesson.extra; // practice gives none: lead back to the game
+  actions.push([t('restart'), begin, !next && !forStars]);
+  if (forStars) actions.push([`⭐ ${t('playForStars')}`, () => { settings.practice = false; persist(); begin(); }, true]);
   if (next) actions.push([`${next.icon} ${t('next')}`, () => { lesson = next; intro(); }, true]);
   const title = !lesson.notes ? 'flightOver' : !g.won ? 'lose' : g.practice ? 'practiceDone' : 'win';
   const tip = !g.won && lesson.notes ? 'tipPractice' : !g.practice && lesson.notes && !lesson.extra && g.stars < 3 ? 'tipStars' : medal === 1 ? 'tipSilver' : medal === 2 ? 'tipGold' : null;
@@ -219,7 +221,7 @@ function finish() {
     ${gifts.map((r) => `<p class="gift">🎁 ${t('newReward')} <b>${local(r)}</b></p>`).join('')}
     ${fresh.map((a) => `<p class="gift">${a.icon} ${t('newAward')} <b>${local(a)}</b></p>`).join('')}
     ${tip ? `<p>${t(tip)}</p>` : ''}
-    ${weak ? `<p>${t('weak')} <b>${weak}</b></p>` : ''}`, actions, nav.home);
+    ${weak ? `<p>${t('weak')}</p><ul class="leans">${weak}</ul>` : ''}`, actions, nav.home);
 }
 
 export function pause() {

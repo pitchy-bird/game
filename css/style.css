@@ -191,6 +191,8 @@ footer a { color: var(--blue); }
 .sheet p { margin: 6px 0; }
 .sheet .mascot { margin: 0 auto; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; padding-bottom: 5px; }
+/* The buttons stay in view when a dialog is longer than the screen. */
+.sheet > .actions:last-child { position: sticky; bottom: -16px; margin: 16px -16px -16px; padding: 10px 12px 21px; background: #fff; border-radius: 0 0 24px 24px; box-shadow: 0 -10px 10px -4px #fff; z-index: 2; }
 .sheet .btn { background: var(--pale); }
 .sheet .btn.primary, .question .btn.primary { background: var(--orange); }
 .btn:disabled { opacity: .5; cursor: default; }
@@ -214,6 +216,9 @@ footer a { color: var(--blue); }
 .list li { display: flex; gap: 10px; justify-content: space-between; text-align: left; background: var(--pale); border-radius: 14px; padding: 10px 12px; margin: 6px 0; }
 .list li.locked { background: #f3f5f9; color: #5b6684; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+.leans { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; list-style: none; margin: 8px 0; padding: 0; }
+.leans li { background: var(--pale); border-radius: 12px; padding: 6px 12px; font-size: .95rem; }
+.leans b { color: var(--navy); font-size: 1.1rem; }
 .tiles div { background: var(--pale); border-radius: 16px; padding: 8px 4px; display: flex; flex-direction: column-reverse; }
 .tiles dt { font-size: .82rem; color: var(--soft); }
 .tiles dd { font-size: 1.5rem; font-weight: 900; }
@@ -231,8 +236,6 @@ footer a { color: var(--blue); }
 .wear button:disabled .mascot { filter: grayscale(1); opacity: .45; }
 .wear .mascot { width: 72px; height: 72px; }
 .wear small { display: block; }
-.notes-row { display: flex; justify-content: center; gap: 8px; }
-.notes-row b { background: var(--yellow); border-radius: 99px; padding: 8px 14px; }
 .bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; height: 150px; }
 .bars li { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; min-height: 0; }
 .bars li i { width: 22px; flex: none; height: calc((100% - 46px) * var(--h)); background: var(--blue); border-radius: 4px 4px 0 0; }

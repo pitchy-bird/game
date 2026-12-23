@@ -22,6 +22,9 @@ export function resetProgress() {
   persist();
 }
 
+/** Advice for a note that is usually played flat or sharp; empty when it is close. */
+export const leanText = (cents) => (Math.abs(cents) < 12 ? '' : t(cents < 0 ? 'higher' : 'lower'));
+
 /** Switches the player; a reload starts every module with the right progress. */
 export function switchProfile(id) {
   saveProfiles(area, { ...profiles, active: id });

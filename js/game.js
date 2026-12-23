@@ -14,6 +14,9 @@ const WAIT_IN_TUNE = 0.35;
 const HELP_EVERY = 5; // seconds of waiting before the note is played again
 const GIVE_UP = 15;
 
+/** Average cents above (+) or below (-) the note; null when it was hardly played. */
+const lean = (gate) => (gate.frames >= 12 ? gate.sum / gate.frames : null);
+
 export class Game {
   constructor({ lesson, level = 'easy', practice = false, width = 800, random = Math.random }) {
     this.lesson = lesson;
@@ -58,7 +61,7 @@ export class Game {
     let note;
     if (this.lesson.notes) note = this.lesson.notes[this.spawned];
     else note = this.lesson.pool[Math.floor(this.random() * this.lesson.pool.length)];
-    this.gates.push({ x, note, y: this.yFor(note), done: false, hit: false, inTune: 0, waited: 0, heard: false });
+    this.gates.push({ x, note, y: this.yFor(note), done: false, hit: false, inTune: 0, waited: 0, heard: false, sum: 0, frames: 0 });
     this.spawned++;
   }
 
@@ -92,6 +95,11 @@ export class Game {
     if (aim && freq > 0 && !hold) aim.heard = true;
     if (aim && freq > 0 && !hold && Math.abs(centsOff(freq, aim.note)) <= this.level.tolerance) aim.inTune += dt;
 
+    // Steady playing close to the note shows whether the child tends to be flat or sharp.
+    const cents = aim && freq > 0 && !hold ? centsOff(freq, aim.note) : null;
+    if (cents !== null && Math.abs(cents) < 150 && Math.abs(cents - this.lastCents) < 15) { aim.sum += cents; aim.frames++; }
+    this.lastCents = cents ?? NaN;
+
     let dx = this.speed * dt;
     this.waiting = false;
     if (this.practice && aim) {
@@ -117,7 +125,7 @@ export class Game {
         g.hit = true;
         this.streak = 0;
         if (!this.practice) this.lives--;
-        this.events.push({ type: 'hit', note: g.note });
+        this.events.push({ type: 'hit', note: g.note, cents: lean(g) });
         if (this.lives <= 0) {
           g.done = true;
           this.passed++;
@@ -137,7 +145,7 @@ export class Game {
           if (precise) this.precise++;
           const points = 10 + Math.min(this.streak - 1, 10) + (precise ? 5 : 0);
           this.score += points;
-          this.events.push({ type: 'pass', note: g.note, precise, points, streak: this.streak });
+          this.events.push({ type: 'pass', note: g.note, cents: lean(g), precise, points, streak: this.streak });
         }
         if (this.passed >= this.total) this.finish(true);
       }
