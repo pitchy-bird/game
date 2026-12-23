@@ -3,9 +3,11 @@ import { $, t, nav } from './app.js';
 import { modal, closeModal } from './ui.js';
 import * as audio from './audio.js';
 
+let away = false; // closed because the app went to the background
 let session = 0; // cancels a pending setup when the player leaves
 
 export function cancelMic() {
+  away = false;
   session++;
   audio.closeMic();
 }
@@ -41,3 +43,14 @@ async function measure(next, mine) {
     [[t('playAnyway'), () => { closeModal(); next(); }], [t('tryAgain'), () => measure(next, mine), true]], nav.home);
 }
 
+
+// Never listen in the background; pick the microphone up again when the player returns.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    away = audio.isOpen();
+    if (away) audio.closeMic();
+  } else if (away) {
+    away = false;
+    audio.openMic().catch(nav.micLost);
+  }
+});

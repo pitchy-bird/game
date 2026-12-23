@@ -5,7 +5,7 @@ import { serve } from '../scripts/serve.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 // window.__mode: 'follow' plays the target note, 'silent' plays nothing, a number plays that MIDI note.
-const fakeMic = () => {
+export const fakeMic = () => {
   window.__mode = 'follow';
   navigator.mediaDevices.getUserMedia = async () => {
     const ac = new AudioContext();
