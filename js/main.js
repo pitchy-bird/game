@@ -1,4 +1,5 @@
 // Entry point: connects the screens.
+import './compat.js';
 import { $, t, state, nav } from './app.js';
 import { show, closeModal, modal, screen } from './ui.js';
 import { renderHome, nextTip } from './home.js';
@@ -41,5 +42,6 @@ nav.micLost = () => {
 onMicLost(nav.micLost);
 
 renderHome();
+document.body.dataset.ready = '1'; // see old.js
 if (!state.tutorial) openTutorial();
 if ('serviceWorker' in navigator && !window.Capacitor) navigator.serviceWorker.register('sw.js').catch(() => {});

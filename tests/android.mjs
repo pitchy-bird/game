@@ -47,6 +47,7 @@ const foreground = async () => (await sh('dumpsys activity activities')).split('
 
 let step = 'start';
 try {
+  await sh('settings put global hide_error_dialogs 1'); // "Pixel Launcher isn't responding" on slow emulators
   await sh(`pm grant ${PKG} android.permission.RECORD_AUDIO`);
   await sh(`am start -W -n ${PKG}/.MainActivity`);
   const page = await (await device.webView({ pkg: PKG })).page();

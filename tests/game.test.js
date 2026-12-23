@@ -265,3 +265,10 @@ test('a note that was played well counts even when the bow runs out; a wrong not
     assert.equal(round(level, (n) => n + 7).won, false, level);
   }
 });
+
+test('the code stays readable for browsers from 2020 (Chrome 80, Safari 14)', () => {
+  const files = readdirSync(new URL('../js/', import.meta.url)).filter((f) => f !== 'compat.js').map((f) => [f, readFileSync(new URL(`../js/${f}`, import.meta.url), 'utf8')]);
+  files.push(['style.css', readFileSync(new URL('../css/style.css', import.meta.url), 'utf8')]);
+  const newer = /\|\|=|\?\?=|&&=|\.at\(|\.replaceAll\(|structuredClone|\.findLast|Object\.hasOwn|\.toSorted|\(\?<|\binset:|:has\(|aspect-ratio|\ddvh/;
+  for (const [name, text] of files) assert.equal(newer.exec(text)?.[0], undefined, name);
+});

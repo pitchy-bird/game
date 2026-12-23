@@ -1,0 +1,23 @@
+// Small gaps in browsers from 2020 on (Chrome 80, Safari 14): old Android phones keep an old WebView for years.
+if (!Element.prototype.replaceChildren) {
+  Element.prototype.replaceChildren = function (...nodes) {
+    this.textContent = '';
+    this.append(...nodes);
+  };
+}
+
+const canvas = window.CanvasRenderingContext2D;
+if (canvas && !canvas.prototype.roundRect) {
+  canvas.prototype.roundRect = function (x, y, w, h, radius = 0) {
+    const all = [].concat(radius);
+    const [a, b = a, c = a, d = b] = all;
+    const most = Math.min(w, h) / 2;
+    const [tl, tr, br, bl] = [a, b, c, d].map((r) => Math.min(r, most));
+    this.moveTo(x + tl, y);
+    this.arcTo(x + w, y, x + w, y + h, tr);
+    this.arcTo(x + w, y + h, x, y + h, br);
+    this.arcTo(x, y + h, x, y, bl);
+    this.arcTo(x, y, x + w, y, tl);
+    this.closePath();
+  };
+}

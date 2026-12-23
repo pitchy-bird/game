@@ -73,7 +73,7 @@ function begin() {
   closeModal();
   $('nextNote').replaceChildren();
   $('nextNote').hidden = settings.hints === 'off';
-  renderer ||= new Renderer($('game'));
+  renderer = renderer || new Renderer($('game'));
   renderer.reset();
   fit();
   game = new Game({ lesson, level: settings.level, practice: settings.practice, width: renderer.width });
