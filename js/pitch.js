@@ -12,7 +12,7 @@ export function rms(buf) {
 }
 
 const REST = 0.3; // share of the sound that must remain after a string is taken out
-const OCTAVE = 2.6;
+const OCTAVE = { 55: 1.6, 62: 2.6, 69: 2.6 };
 let scratch = new Float32Array(0);
 
 export function detectPitch(buf, sampleRate, { gate = 0.01, threshold = 0.15, minHz = MIN_HZ } = {}) {
@@ -126,7 +126,7 @@ function upperOctave(buf, sampleRate, midi, low, options) {
     rest[i] = now + before;
     even += rest[i] ** 2;
   }
-  if (even < OCTAVE ** 2 * odd) return low;
+  if (even < OCTAVE[midi - 12] ** 2 * odd) return low;
   const freq = detectPitch(rest, sampleRate, { ...options, gate: 0 });
   return freq > 0 && Math.abs(centsOff(freq, midi)) < 100 ? freq : low;
 }
@@ -149,13 +149,13 @@ export function detectNote(buf, sampleRate, midi, options = {}) {
     // The string may be a little out of tune: take the period that removes the most.
     let best = null;
     let least = Infinity;
-    for (let cents = -30; cents <= 30; cents += 10) {
+    for (let cents = -36; cents <= 36; cents += 6) {
       const period = sampleRate / midiToFreq(string + cents / 100);
       const left = remainder(buf, period);
       if (left < least) { least = left; best = period; }
     }
     if (least < level * REST) continue; // it was only the open string
-    const freq = detectPitch(without(buf, best), sampleRate, { ...options, gate: 0 });
+    const freq = detectPitch(without(buf, best), sampleRate, { ...options, gate: 0, threshold: 0.25 });
     if (freq > 0 && Math.abs(centsOff(freq, midi)) < 100) return freq;
   }
   return plain;
