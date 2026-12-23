@@ -1,5 +1,12 @@
 {
   "appId": "io.github.pitchybird.game",
   "appName": "Pitchy Bird",
-  "webDir": "www"
+  "webDir": "www",
+  "backgroundColor": "#f4f9ff",
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK",
+      "initialViewportFitValueHint": "cover"
+    }
+  }
 }

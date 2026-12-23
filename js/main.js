@@ -32,9 +32,10 @@ nav.tools = [
 $('openSettings').onclick = openSettings;
 $('mascotBtn').onclick = nextTip;
 $('toolBack').onclick = () => nav.home();
-onMicLost(() => {
+nav.micLost = () => {
   if (screen() !== 'home') modal(`<div class="big">🎤</div><p>${t('micLost')}</p>`, [[t('menu'), nav.home, true]], nav.home);
-});
+};
+onMicLost(nav.micLost);
 
 renderHome();
 if (!state.tutorial) openTutorial();

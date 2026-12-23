@@ -62,11 +62,10 @@ function leave() {
   cancelAnimationFrame(raf);
   audio.stopNotes();
   setTarget(null);
-  wakeLock?.release?.().catch(() => {});
-  wakeLock = null;
+  keepAwake(false);
 }
 
-async function begin() {
+function begin() {
   abandon();
   audio.stopNotes();
   audio.resume();
@@ -80,7 +79,16 @@ async function begin() {
   game = new Game({ lesson, level: settings.level, practice: settings.practice, width: renderer.width });
   lastTarget = null;
   run(COUNTDOWN);
-  try { wakeLock ||= await navigator.wakeLock?.request('screen'); } catch { /* not allowed */ }
+  keepAwake(true);
+}
+
+/** Nobody touches the screen while playing the violin. */
+async function keepAwake(on) {
+  window.PitchyScreen?.keepOn(on); // Android app
+  try {
+    if (on) wakeLock = await navigator.wakeLock?.request('screen');
+    else { await wakeLock?.release(); wakeLock = null; }
+  } catch { /* not allowed or not supported */ }
 }
 
 function run(seconds) {
@@ -92,7 +100,7 @@ function run(seconds) {
 }
 
 function fit() {
-  renderer.reserved = $('panel').offsetHeight + 14;
+  renderer.reserved = $('play').clientHeight - $('panel').offsetTop + 6;
   renderer.resize();
   if (game) game.width = renderer.width;
 }
@@ -206,7 +214,7 @@ export function pause() {
   paused = true;
   cancelAnimationFrame(raf);
   audio.stopNotes();
-  const resume = () => { audio.resume(); closeModal(); run(Math.max(countdown, 1.5)); };
+  const resume = () => { audio.resume(); closeModal(); keepAwake(true); run(Math.max(countdown, 1.5)); };
   modal(`<h2>${t('paused')}</h2>`, [[t('menu'), nav.home], [t('restart'), begin], [t('resume'), resume, true]], resume);
 }
 
