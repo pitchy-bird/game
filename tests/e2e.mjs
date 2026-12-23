@@ -254,6 +254,27 @@ const scenarios = {
     await context.close();
   },
 
+  async 'a violin out of tune is offered the tuner, a singer is not'() {
+    await Promise.all([false, true].map(async (anyOctave) => {
+      const { context, page } = await app.open(PHONE, { saved: { settings: { level: 'medium', anyOctave } } });
+      await page.evaluate(() => setInterval(() => { // every note 36 cents flat
+        const target = Number(document.body.dataset.target);
+        window.__mode = target ? target - 0.36 : 'silent';
+      }, 20));
+      await page.click('[data-id="open"]');
+      await page.click('#sheet .primary');
+      await page.waitForSelector('#sheet .modes');
+      await page.click('#sheet > .actions .primary');
+      await page.waitForSelector('#sheet .tiles', { timeout: 80000 });
+      assert.equal(await page.locator('#goTune').count(), anyOctave ? 0 : 1);
+      if (!anyOctave) {
+        await page.click('#goTune');
+        await page.waitForSelector('#dial');
+      }
+      await context.close();
+    }));
+  },
+
   async 'microphone refused'() {
     const refuse = () => { MediaDevices.prototype.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; };
     const { context, page } = await app.open(PHONE, { mic: refuse });
