@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detectPitch, PitchTracker, gateFromNoise } from '../js/pitch.js';
+import { detectPitch, PitchTracker, EchoGuard, gateFromNoise } from '../js/pitch.js';
 import { parseNote, midiToFreq, noteName, centsOff, fingering, staffPosition, setTuning, nearestOctave } from '../js/notes.js';
 
 const SR = 48000;
@@ -102,4 +102,19 @@ test('any octave: a low voice is matched to the target note', () => {
   const buf = Float32Array.from({ length: 2048 }, (_, i) => 0.2 * Math.sin((2 * Math.PI * 98 * i) / 48000) + 0.1 * Math.sin((4 * Math.PI * 98 * i) / 48000));
   assert.equal(detectPitch(buf, 48000), -1);
   assert.ok(Math.abs(detectPitch(buf, 48000, { minHz: 75 }) - 98) < 0.5);
+});
+
+test('the echo guard learns the delay of the app\'s own note', () => {
+  const g = new EchoGuard();
+  assert.equal(g.margin(), 120);
+  g.begin(440, 1000);
+  for (const [t, f] of [[1000, -1], [1100, -1], [1200, 300], [1300, 441], [1400, 440]]) g.hear(f, t);
+  assert.equal(g.lag, 300);
+  assert.equal(g.margin(), 390);
+  g.begin(440, 5000); // the child is still playing the same note
+  for (const t of [5005, 5030]) g.hear(440, t);
+  assert.equal(g.lag, 300);
+  g.begin(440, 9000); // headphones: nothing comes back
+  g.hear(-1, 9400);
+  assert.equal(g.lag, 300);
 });

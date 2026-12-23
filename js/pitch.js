@@ -77,6 +77,31 @@ export class PitchTracker {
   }
 }
 
+/**
+ * Learns how late the app's own note comes back through the microphone (slow phones, Bluetooth speakers),
+ * so that the echo is never taken for the child's playing. Times are in milliseconds.
+ */
+export class EchoGuard {
+  constructor() { this.lag = 0; this.note = null; }
+
+  /** A reference note starts at `at`. */
+  begin(freq, at) { this.note = { midi: freqToMidi(freq), at, before: false }; }
+
+  /** Raw pitch heard while the note plays. */
+  hear(freq, now) {
+    const n = this.note;
+    if (!n) return;
+    const same = freq > 0 && Math.abs(freqToMidi(freq) - n.midi) < 0.6;
+    if (now < n.at + 15) { n.before ||= same; return; } // the child is already playing it: nothing to learn
+    if (!same) return;
+    if (!n.before) this.lag = Math.max(Math.min(now - n.at, 600), this.lag * 0.8);
+    this.note = null;
+  }
+
+  /** How long to stay deaf after the note has ended. */
+  margin(outputLatency = 0) { return Math.max(120 + outputLatency, this.lag + 90); }
+}
+
 /** Noise gate from ambient RMS samples recorded while the player is quiet. */
 export function gateFromNoise(samples) {
   if (!samples.length) return 0.01;
