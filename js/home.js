@@ -65,7 +65,7 @@ function world(w, current) {
     const stars = state.stars[l.id] || 0;
     const sub = l.id === 'free' ? `🏅 ${state.best.free || 0}` : open ? starText(stars) : '';
     b.setAttribute('aria-label', `${local(l)}${open ? `, ${stars}/3 ${t('stars')}` : `, ${t('locked')}`}`);
-    b.innerHTML = `<span class="dot">${open ? l.icon : '🔒'}</span><span class="name">${local(l)}</span><span class="stars">${sub}</span>`;
+    b.innerHTML = `<span class="dot">${open ? l.icon : '🔒'}${state.medals[l.id] ? `<i class="medal">${store.MEDALS[state.medals[l.id]] || ''}</i>` : ''}</span><span class="name">${local(l)}</span><span class="stars">${sub}</span>`;
     b.onclick = () => nav.start(l);
     trail.append(b);
   });

@@ -63,7 +63,7 @@ function run(kind) {
     const up = Math.random() < 0.5;
     const pair = up ? [low, low + gap] : [low + gap, low];
     return {
-      html: `<div class="big">🐤 🐤</div><h3>${t('which')}</h3><button class="chip" id="replay">${t('replay')}</button>`,
+      html: `<div class="big">🐤 🐤</div><h2>${t('which')}</h2><button class="chip" id="replay">${t('replay')}</button>`,
       options: [[1, '1️⃣ ' + t('first')], [2, '2️⃣ ' + t('second')]],
       answer: up ? 2 : 1,
       name: t(up ? 'second' : 'first'),
@@ -79,7 +79,7 @@ function run(kind) {
     const others = [];
     for (const m of shuffle(pool)) if (label(m) !== label(midi) && !others.some((o) => label(o) === label(m))) others.push(m);
     return {
-      html: `${staffSvg(midi)}<h3>${t('whichNote')}</h3>`,
+      html: `${staffSvg(midi)}<h2>${t('whichNote')}</h2>`,
       options: shuffle([midi, ...others.slice(0, settings.level === 'easy' ? 2 : 3)]).map((m) => [m, label(m)]),
       answer: midi,
       name: label(midi),
@@ -91,7 +91,7 @@ function run(kind) {
     store.recordPractice(state, { gates: right, precise: right, seconds: (performance.now() - started) / 1000, tries: QUESTIONS });
     newlyAwarded();
     persist();
-    $('question').innerHTML = `<div class="big">${right === QUESTIONS ? '🏆' : right >= QUESTIONS / 2 ? '🎉' : '💪'}</div><canvas class="mascot" data-mood="sing"></canvas><h3>${t('quizDone').replace('{n}', QUESTIONS).replace('{k}', right)}</h3>
+    $('question').innerHTML = `<div class="big">${right === QUESTIONS ? '🏆' : right >= QUESTIONS / 2 ? '🎉' : '💪'}</div><canvas class="mascot" data-mood="sing"></canvas><h2>${t('quizDone').replace('{n}', QUESTIONS).replace('{k}', right)}</h2>
       <div class="actions"><button class="btn" id="quizMenu">${t('menu')}</button><button class="btn primary" id="quizAgain">${t('holdAgain')}</button></div>`;
     $('quizMenu').onclick = nav.home;
     $('quizAgain').onclick = () => run(kind);

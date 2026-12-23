@@ -192,3 +192,13 @@ test('own songs: codes round-trip, bad input is refused, saved data is cleaned',
   const g = play(new Game({ lesson: songLesson(cleaned[0]) }));
   assert.ok(g.won && g.stars === 3);
 });
+
+test('medals follow the hardest level with 3 stars', () => {
+  const s = defaults();
+  const round = (level) => recordGame(s, play(new Game({ lesson: LESSONS[0], level })));
+  round('easy');
+  assert.equal(s.medals.open, 1);
+  assert.ok(round('hard').some((a) => a.id === 'gold'));
+  round('medium');
+  assert.equal(s.medals.open, 3);
+});

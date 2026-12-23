@@ -183,7 +183,9 @@ function finish() {
   const record = !g.practice && !lesson.extra && g.score > (state.best[lesson.id] || 0);
   const before = store.totalStars(state);
   const goalBefore = store.goalReached(state);
+  const medalBefore = state.medals[lesson.id] || 0;
   const fresh = store.recordGame(state, g);
+  const medal = (state.medals[lesson.id] || 0) > medalBefore ? state.medals[lesson.id] : 0;
   const gifts = newRewards(before, store.totalStars(state));
   persist();
   game = null;
@@ -199,12 +201,13 @@ function finish() {
   actions.push([t('restart'), begin, !next]);
   if (next) actions.push([`${next.icon} ${t('next')}`, () => { lesson = next; intro(); }, true]);
   const title = !lesson.notes ? 'flightOver' : !g.won ? 'lose' : g.practice ? 'practiceDone' : 'win';
-  const tip = !g.won && lesson.notes ? 'tipPractice' : !g.practice && lesson.notes && !lesson.extra && g.stars < 3 ? 'tipStars' : null;
+  const tip = !g.won && lesson.notes ? 'tipPractice' : !g.practice && lesson.notes && !lesson.extra && g.stars < 3 ? 'tipStars' : medal === 1 ? 'tipSilver' : medal === 2 ? 'tipGold' : null;
   modal(`<div class="big stars-${g.stars}">${g.practice ? '🧘' : good ? starText(g.stars) : ''}</div>
     <canvas class="mascot" data-mood="${good ? 'sing' : 'sad'}"></canvas>
     <h2>${t(title)}</h2>
     <dl class="tiles"><div><dt>${t('score')}</dt><dd>${g.score}</dd></div><div><dt>${t('cleared')}</dt><dd>${g.cleared}${lesson.notes ? '/' + g.total : ''}</dd></div><div><dt>${t('inTune')}</dt><dd>${g.precise}</dd></div></dl>
     ${goal ? `<p class="gift">🎉 ${t('dailyGoal')}: <b>${t('goalDone')}</b></p>` : ''}
+    ${medal ? `<p class="gift">${store.MEDALS[medal]} <b>${t('medals')[medal]}</b></p>` : ''}
     ${record ? `<p class="gift">🏅 <b>${t('record')}</b></p>` : ''}
     ${gifts.map((r) => `<p class="gift">🎁 ${t('newReward')} <b>${local(r)}</b></p>`).join('')}
     ${fresh.map((a) => `<p class="gift">${a.icon} ${t('newAward')} <b>${local(a)}</b></p>`).join('')}

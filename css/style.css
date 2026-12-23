@@ -69,6 +69,8 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--yellow); outlin
 .trail path { fill: none; stroke: #c3d3ef; stroke-width: 5; stroke-dasharray: 2 13; stroke-linecap: round; }
 .lesson { position: absolute; transform: translateX(-50%); width: 140px; background: none; display: flex; flex-direction: column; align-items: center; padding: 0; line-height: 1.15; }
 .dot { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; background: #f1f5fd; background: color-mix(in srgb, var(--w) 22%, #fff); border: 4px solid var(--w); box-shadow: 0 6px 0 var(--w); margin-bottom: 9px; }
+.dot { position: relative; }
+.medal { position: absolute; right: -14px; bottom: -12px; font-size: 1.6rem; }
 .lesson .name { font-weight: 900; background: rgba(255, 255, 255, .88); border-radius: 8px; padding: 0 6px; }
 .lesson .stars { font-size: .85rem; min-height: 1.1em; letter-spacing: 1px; }
 .lesson.gold .dot { background: #ffe9a8; border-color: #dba000; box-shadow: 0 6px 0 #dba000; }
@@ -76,7 +78,7 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--yellow); outlin
 @keyframes ring { 50% { outline: 7px solid rgba(255, 122, 26, .45); } }
 .lesson:disabled { cursor: default; }
 .lesson:disabled .dot { background: #eef1f7; border-color: #c5cede; box-shadow: 0 6px 0 #c5cede; font-size: 1.5rem; filter: grayscale(1); }
-.lesson:disabled .name { color: #66718f; }
+.lesson:disabled .name { color: #5b6684; }
 
 .tools { display: grid; gap: 10px; grid-template-columns: repeat(4, 1fr); margin-top: 16px; }
 @media (min-width: 620px) { .tools { grid-template-columns: repeat(8, 1fr); } }
@@ -117,7 +119,7 @@ footer a { color: var(--blue); }
 /* tools */
 #tool { max-width: 560px; margin: 0 auto; padding: 0 16px calc(24px + var(--bottom)); }
 .tool-bar { display: flex; align-items: center; gap: 12px; margin: 0 -16px 18px; padding: calc(12px + var(--top)) 16px 16px; background: linear-gradient(170deg, var(--blue), var(--navy)); border-radius: 0 0 28px 28px; }
-.tool-bar h2 { font-weight: 900; color: #fff; }
+.tool-bar h1 { font-size: 1.5rem; font-weight: 900; color: #fff; }
 #toolBody { display: grid; gap: 14px; text-align: center; }
 .strings { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .strings button, .seg button { background: var(--pale); color: var(--navy); border-radius: 14px; padding: 10px 4px; min-height: 48px; }
@@ -142,6 +144,7 @@ footer a { color: var(--blue); }
 .choice span { font-size: 3rem; }
 .choice b { font-size: 1.25rem; font-weight: 900; color: var(--navy); }
 .quiz-bar { position: static; background: var(--line); }
+.question h2 { font-size: 1.2rem; margin: 6px 0 12px; }
 .question .staff { width: 210px; height: 190px; }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 10px; }
 .answers.of-3 { grid-template-columns: repeat(3, 1fr); }
@@ -195,7 +198,7 @@ footer a { color: var(--blue); }
 .seg { display: flex; gap: 6px; margin: 6px 0; }
 .seg button { flex: 1; }
 .list li { display: flex; gap: 10px; justify-content: space-between; text-align: left; background: var(--pale); border-radius: 14px; padding: 10px 12px; margin: 6px 0; }
-.list li.locked { background: #f3f5f9; color: #66718f; }
+.list li.locked { background: #f3f5f9; color: #5b6684; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
 .tiles div { background: var(--pale); border-radius: 16px; padding: 8px 4px; display: flex; flex-direction: column-reverse; }
 .tiles dt { font-size: .82rem; color: var(--soft); }
@@ -210,7 +213,7 @@ footer a { color: var(--blue); }
 .wear { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow-wrap: anywhere; gap: 8px; }
 .wear button { background: var(--pale); border-radius: 18px; padding: 6px 4px 8px; border: 3px solid transparent; line-height: 1.15; font-size: .85rem; }
 .wear button[aria-pressed="true"] { border-color: #ff7a1a; background: #fff3dd; }
-.wear button:disabled { cursor: default; color: #66718f; }
+.wear button:disabled { cursor: default; color: #5b6684; }
 .wear button:disabled .mascot { filter: grayscale(1); opacity: .45; }
 .wear .mascot { width: 72px; height: 72px; }
 .wear small { display: block; }
