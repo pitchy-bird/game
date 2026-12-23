@@ -43,6 +43,13 @@ const ALLOWED = {
   lang: ['az', 'en'], names: ['solfege', 'letters'], level: ['easy', 'medium', 'hard'], tuning: [440, 441, 442],
   practice: [true, false], listen: [true, false], sound: [true, false], hints: ['board', 'staff', 'off'], anyOctave: [true, false], unlockAll: [true, false],
 };
+const count = (v, max = 1e7) => (Number.isFinite(v) && v > 0 ? Math.min(v, max) : 0);
+const whole = (v, max) => Math.floor(count(v, max));
+/** Keeps the entries whose key fits and passes each value through fix(). */
+const cleanMap = (map, keyOk, fix) => Object.fromEntries(Object.entries(map).filter(([k]) => keyOk.test(k)).map(([k, v]) => [k, fix(v)]));
+const ID = /^[\w-]{1,40}$/;
+const MIDI = /^\d{2,3}$/;
+const DAY = /^\d{4}-\d\d-\d\d$/;
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 
 export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -67,6 +74,16 @@ export function load(storage, lang, key = KEY) {
   const clean = defaults(lang);
   for (const [key, options] of Object.entries(ALLOWED)) if (!options.includes(base.settings[key])) base.settings[key] = clean.settings[key];
   base.songs = cleanSongs(base.songs);
+  for (const field of ['games', 'cleared', 'bestStreak']) base[field] = whole(base[field]);
+  base.stars = cleanMap(base.stars, ID, (v) => whole(v, 3));
+  base.medals = cleanMap(base.medals, ID, (v) => whole(v, 3));
+  base.best = cleanMap(base.best, ID, (v) => whole(v));
+  base.hold = cleanMap(base.hold, MIDI, (v) => count(v, 3600));
+  base.notes = cleanMap(base.notes, MIDI, (v) => ({ hit: whole(v?.hit), miss: whole(v?.miss), recent: String(v?.recent ?? '').replace(/[^01]/g, '').slice(-RECENT) }));
+  base.log = cleanMap(base.log, DAY, (v) => ({ gates: whole(v?.gates), precise: whole(v?.precise), seconds: count(v?.seconds, 86400), tries: whole(v?.tries ?? v?.gates) }));
+  base.quiz = { perfect: whole(base.quiz.perfect) };
+  base.days = DAY.test(base.days.last) ? { last: base.days.last, streak: whole(base.days.streak) } : clean.days;
+  base.achievements = base.achievements.filter((a) => typeof a === 'string');
   const { metronome: m } = base;
   if (!(m.bpm >= 40 && m.bpm <= 208) || ![2, 3, 4].includes(m.beats)) base.metronome = clean.metronome;
   if (!BIRD_COLORS.some((c) => c.id === base.look.color)) base.look.color = 'yellow';
