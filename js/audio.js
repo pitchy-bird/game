@@ -1,5 +1,5 @@
 // Microphone capture, calibration and the reference tone.
-import { detectPitch, rms, MIN_HZ, LOW_VOICE_HZ, gateFromNoise, PitchTracker } from './pitch.js';
+import { detectPitch, rms, MIN_HZ, LOW_VOICE_HZ, gateFromNoise, PitchTracker, EchoGuard } from './pitch.js';
 import { nearestOctave } from './notes.js';
 
 let ctx = null;
@@ -8,7 +8,8 @@ let analyser = null;
 let source = null;
 let buf = null;
 let gate = null;
-let mutedUntil = 0;
+let soundEnd = -Infinity; // when our own notes end
+const echo = new EchoGuard();
 let sounding = []; // notes scheduled or playing
 let onLost = null;
 const NOISY = 0.045;
@@ -16,7 +17,7 @@ const tracker = new PitchTracker();
 
 export const isOpen = () => !!stream;
 export const isCalibrated = () => gate !== null;
-export const isMuted = () => performance.now() < mutedUntil;
+export const isMuted = () => performance.now() < soundEnd + echo.margin((ctx?.outputLatency || 0) * 1000);
 export const resume = () => { context(); };
 /** Called when the microphone is unplugged or taken away while in use. */
 export const onMicLost = (fn) => { onLost = fn; };
@@ -69,9 +70,11 @@ export async function calibrate(ms = 1800) {
  * With `octaveOf` (a MIDI note) any octave counts, so low voices can sing along.
  */
 export function readPitch(octaveOf = null) {
-  if (!analyser || isMuted()) return -1;
+  if (!analyser) return -1;
   analyser.getFloatTimeDomainData(buf);
-  const freq = tracker.push(detectPitch(buf, ctx.sampleRate, { gate: gate ?? 0.01, minHz: octaveOf === null ? MIN_HZ : LOW_VOICE_HZ }));
+  const raw = detectPitch(buf, ctx.sampleRate, { gate: gate ?? 0.01, minHz: octaveOf === null ? MIN_HZ : LOW_VOICE_HZ });
+  if (isMuted()) { echo.hear(raw, performance.now()); return -1; }
+  const freq = tracker.push(raw);
   return freq > 0 && octaveOf !== null ? nearestOctave(freq, octaveOf) : freq;
 }
 
@@ -112,7 +115,8 @@ export function playNotes(freqs, dur = 0.45, volume = 0.3, beats = null) {
     end = at + Math.max(0.12, length);
     at += beats ? length : length * 0.8;
   });
-  mutedUntil = performance.now() + (end + 0.12 + (ac.outputLatency || 0)) * 1000;
+  soundEnd = performance.now() + (end + 0.02) * 1000;
+  if (freqs.length === 1) echo.begin(freqs[0], performance.now() + 20);
   tracker.reset();
   return end;
 }
@@ -136,5 +140,5 @@ export function click(at, accent) {
 
 export function stopNotes() {
   for (const o of sounding.splice(0)) { try { o.stop(); } catch { /* not started */ } }
-  mutedUntil = Math.min(mutedUntil, performance.now() + 150);
+  soundEnd = Math.min(soundEnd, performance.now());
 }
