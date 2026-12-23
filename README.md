@@ -9,12 +9,13 @@ A violin intonation game for young beginners: play or sing a note and the bird f
 - Real-time pitch detection (YIN) that forgives a bow touching the next string, with room-noise calibration, a cents meter and a tolerance per level
 - 20 lessons in four worlds: strings, scales, songs that keep their rhythm, endless flight
 - Practice mode in which the gate waits for the note; every note is shown on the fingerboard or the staff, with its string and finger
+- Advice after each round: which notes are flat or sharp, and a hint when the whole violin is out of tune
 - Tools: violin tuner, long-note balloon, ear and note-reading quizzes, metronome, a lesson built from tricky notes
 - A composer for the child's own songs, playable like any lesson
 - Player profiles for siblings or pupils, and a code that moves progress to another device
 - Stars, a medal per difficulty level, daily goal, day streak, awards, bird outfits, weekly report for parents
 - Azerbaijani and English; Do Re Mi or C D E; A = 440, 441 or 442 Hz
-- Installable web app that works offline; Android build through Capacitor
+- Installable web app that works offline; Android build through Capacitor (Android 7+; browsers and WebViews from 2020)
 
 Microphone audio is processed on the device only. Nothing is recorded or sent.
 
