@@ -21,6 +21,7 @@ export class Game {
   constructor({ lesson, level = 'easy', practice = false, width = 800, random = Math.random }) {
     this.lesson = lesson;
     this.levelName = level;
+    this.leans = {}; // note → average cents in this round
     this.level = LEVELS[level];
     this.practice = practice;
     this.width = width;
@@ -120,6 +121,8 @@ export class Game {
 
     for (const g of this.gates) {
       if (g.done) continue;
+      const leaning = lean(g);
+      if (leaning !== null) this.leans[g.note] = leaning;
       const overlaps = BIRD_X + BIRD_R > g.x && BIRD_X - BIRD_R < g.x + GATE_W;
       if (overlaps && !g.hit && (this.y - BIRD_R < g.y - this.gapPx / 2 || this.y + BIRD_R > g.y + this.gapPx / 2)) {
         g.hit = true;
@@ -151,6 +154,13 @@ export class Game {
       }
     }
     this.gates = this.gates.filter((g) => g.x > -GATE_W - 20);
+  }
+
+  /** Average cents when every note of the round leans the same way: the violin, not the child, is off. Otherwise 0. */
+  get mistuned() {
+    const all = Object.values(this.leans);
+    const mean = all.reduce((sum, c) => sum + c, 0) / all.length;
+    return all.length >= 3 && Math.abs(mean) >= 15 && all.every((c) => c * mean > 0 && Math.abs(c) >= 8) ? mean : 0;
   }
 
   finish(won) {
