@@ -79,7 +79,7 @@ export function load(storage, lang, key = KEY) {
   base.medals = cleanMap(base.medals, ID, (v) => whole(v, 3));
   base.best = cleanMap(base.best, ID, (v) => whole(v));
   base.hold = cleanMap(base.hold, MIDI, (v) => count(v, 3600));
-  base.notes = cleanMap(base.notes, MIDI, (v) => ({ hit: whole(v?.hit), miss: whole(v?.miss), recent: String(v?.recent ?? '').replace(/[^01]/g, '').slice(-RECENT) }));
+  base.notes = cleanMap(base.notes, MIDI, (v) => ({ hit: whole(v?.hit), miss: whole(v?.miss), recent: String(v?.recent ?? '').replace(/[^01]/g, '').slice(-RECENT), ...(Number.isFinite(v?.off) ? { off: v.off } : {}) }));
   base.log = cleanMap(base.log, DAY, (v) => ({ gates: whole(v?.gates), precise: whole(v?.precise), seconds: count(v?.seconds, 86400), tries: whole(v?.tries ?? v?.gates) }));
   base.quiz = { perfect: whole(base.quiz.perfect) };
   base.days = DAY.test(base.days.last) ? { last: base.days.last, streak: whole(base.days.streak) } : clean.days;
@@ -97,9 +97,10 @@ export function save(storage, state, key = KEY) {
 
 export const totalStars = (state) => LESSONS.reduce((sum, l) => sum + (state.stars[l.id] || 0), 0);
 
-export function recordNote(state, midi, ok) {
+export function recordNote(state, midi, ok, cents = null) {
   const n = state.notes[midi] = state.notes[midi] || { hit: 0, miss: 0, recent: '' };
   n[ok ? 'hit' : 'miss']++;
+  if (cents !== null) n.off = Math.round(n.off === undefined ? cents : n.off * 0.6 + cents * 0.4);
   n.recent = ((n.recent || '') + (ok ? '1' : '0')).slice(-RECENT);
 }
 
@@ -154,7 +155,7 @@ export function weakNotes(state, limit = 3) {
     .map(([midi, v]) => {
       const recent = v.recent || '';
       const miss = [...recent].filter((r) => r === '0').length;
-      return { midi: Number(midi), rate: recent ? miss / recent.length : 0, miss };
+      return { midi: Number(midi), rate: recent ? miss / recent.length : 0, miss, off: v.off ?? 0 };
     })
     .filter((w) => w.miss > 0)
     .sort((a, b) => b.rate - a.rate || b.miss - a.miss)

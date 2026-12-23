@@ -1,5 +1,5 @@
 // Dialogs: tutorial, settings, awards, wardrobe and the weekly report.
-import { $, t, state, settings, persist, resetProgress, label, local, nav, profiles, playerName, switchProfile, addProfile, renameProfile, deleteProfile, starsOf, restore } from './app.js';
+import { $, t, state, settings, persist, resetProgress, label, local, nav, profiles, playerName, switchProfile, addProfile, renameProfile, deleteProfile, starsOf, restore, leanText } from './app.js';
 import { exportCode, PROFILES_MAX } from './profiles.js';
 import { modal, closeModal } from './ui.js';
 import { BIRD_COLORS, OUTFITS } from './rewards.js';
@@ -135,7 +135,7 @@ export function openAwards() {
 export function openTricky() {
   const weak = store.weakNotes(state, 4);
   if (!weak.length) return modal(`<div class="big">🎯</div><h2>${t('tricky')}</h2><p>${t('noStats')}</p>`, [[t('close'), closeModal, true]]);
-  modal(`<div class="big">🎯</div><h2>${t('tricky')}</h2><p>${t('trickyWhy')}</p><p class="notes-row">${weak.map((w) => `<b>${label(w.midi)}</b>`).join('')}</p>`,
+  modal(`<div class="big">🎯</div><h2>${t('tricky')}</h2><p>${t('trickyWhy')}</p><ul class="leans">${weak.map((w) => `<li><b>${label(w.midi)}</b> ${leanText(w.off)}</li>`).join('')}</ul>`,
     [[t('close'), closeModal], [t('go'), () => nav.start(weakLesson(weak.map((w) => w.midi))), true]]);
 }
 
@@ -175,7 +175,7 @@ export function openReport() {
     const name = names[(new Date(d.key + 'T12:00:00').getDay() + 6) % 7];
     return `<li><span class="value">${d.seconds > 0 ? minutes(d.seconds) : ''}</span><i style="--h:${d.seconds / most}"></i><small>${name}</small></li>`;
   }).join('');
-  const weak = store.weakNotes(state, 5).map((n) => `<li><span>🎯 ${label(n.midi)}</span><span>${Math.round((1 - n.rate) * 100)}% ${t('accuracy')}</span></li>`).join('');
+  const weak = store.weakNotes(state, 5).map((n) => `<li><span>🎯 ${label(n.midi)} ${leanText(n.off)}</span><span>${Math.round((1 - n.rate) * 100)}% ${t('accuracy')}</span></li>`).join('');
   const tile = (value, name) => `<div><dt>${name}</dt><dd>${value}</dd></div>`;
   const body = w.seconds || w.gates
     ? `<h3>${t('thisWeek')}</h3><dl class="tiles">${tile(minutes(w.seconds), t('minutes'))}${tile(`${w.active}/7`, t('active'))}${tile(w.tries ? Math.round((w.precise / w.tries) * 100) + '%' : '–', t('accuracy'))}</dl>
