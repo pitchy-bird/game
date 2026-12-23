@@ -252,3 +252,8 @@ footer a { color: var(--blue); }
 .too-old { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 99; background: #1d55c9; color: #fff; padding: 25vh 24px 0; text-align: center; font-size: 1.15rem; font-weight: 700; }
 .too-old p:first-child { font-size: 4rem; }
 .too-old p { margin: 0 0 18px; }
+
+/* No flex gap: see compat.js */
+.no-gap .hero-bar > *, .no-gap .hud > *, .no-gap .metro-dots > *, .no-gap .song-notes > *, .no-gap .seg > *, .no-gap .leans > *, .no-gap .dots > * { margin-left: 3px; margin-right: 3px; }
+.no-gap .actions > *, .no-gap .songs > *, .no-gap .players > * { margin: 5px; }
+.no-gap .tool-bar > * + *, .no-gap .hero-main > * + *, .no-gap .next > * + *, .no-gap .tuner > * + *, .no-gap .row > * + *, .no-gap .inline > * + *, .no-gap .list li > * + *, .no-gap .metro-bpm > * + * { margin-left: 10px; }

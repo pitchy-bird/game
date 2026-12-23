@@ -21,3 +21,11 @@ if (canvas && !canvas.prototype.roundRect) {
     this.closePath();
   };
 }
+
+// Chrome 80–83 and Safari 14.0 ignore "gap" in flex rows; the stylesheet then uses margins.
+const probe = document.createElement('div');
+probe.style.cssText = 'display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';
+probe.append(document.createElement('i'), document.createElement('i'));
+document.body.append(probe);
+if (probe.scrollHeight !== 1) document.documentElement.classList.add('no-gap');
+probe.remove();
