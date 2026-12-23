@@ -202,6 +202,7 @@ function finish() {
   if (settings.sound) audio.playNotes((good ? [72, 76, 79, 84] : [67, 62]).map(midiToFreq), 0.22, 0.25);
   const goal = !goalBefore && store.goalReached(state);
   if (g.stars === 3 || gifts.length || goal) confetti();
+  const mistuned = settings.anyOctave ? 0 : g.mistuned; // a singer has no strings to tune
   const weak = store.weakNotes(state).map((w) => `<li><b>${label(w.midi)}</b> ${leanText(w.off)}</li>`).join('');
   const next = lesson.extra || !lesson.notes || !g.stars ? null : LESSONS[LESSONS.indexOf(lesson) + 1];
   const actions = [[t('menu'), nav.home]];
@@ -222,8 +223,8 @@ function finish() {
     ${gifts.map((r) => `<p class="gift">🎁 ${t('newReward')} <b>${local(r)}</b></p>`).join('')}
     ${fresh.map((a) => `<p class="gift">${a.icon} ${t('newAward')} <b>${local(a)}</b></p>`).join('')}
     ${tip ? `<p>${t(tip)}</p>` : ''}
-    ${g.mistuned ? `<p>${t(g.mistuned < 0 ? 'allFlat' : 'allSharp')}</p><button class="btn" id="goTune">🎻 ${t('tuner')}</button>` : ''}
-    ${weak && !g.mistuned ? `<p>${t('weak')}</p><ul class="leans">${weak}</ul>` : ''}`, actions, nav.home);
+    ${mistuned ? `<p>${t(mistuned < 0 ? 'allFlat' : 'allSharp')}</p><button class="btn" id="goTune">🎻 ${t('tuner')}</button>` : ''}
+    ${weak && !mistuned ? `<p>${t('weak')}</p><ul class="leans">${weak}</ul>` : ''}`, actions, nav.home);
   if ($('goTune')) $('goTune').onclick = () => { closeModal(); nav.tuner(); };
 }
 
