@@ -61,6 +61,14 @@ jobs:
   emulator:
     needs: android
     runs-on: ubuntu-latest
+    name: emulator (${{ matrix.api }}, ${{ matrix.gpu }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 35, gpu: swangle_indirect }
+          - { api: 34, gpu: swiftshader_indirect }
+          - { api: 30, gpu: swiftshader_indirect }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -75,12 +83,12 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio -memory 4096
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -no-boot-anim -noaudio -memory 4096
           script: |
             adb install -g app-debug.apk
-            node tests/android.mjs
+            node tests/android.mjs || (free -m; sudo dmesg | tail -15; exit 1)
