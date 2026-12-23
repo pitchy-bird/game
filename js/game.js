@@ -83,6 +83,7 @@ export class Game {
     if (this.over) return;
     this.seconds += dt;
     if (freq > 0 && !hold) this.targetY = this.yFor(freqToMidi(freq));
+    else if (this.target?.inTune >= this.level.settled) this.targetY = this.target.y; // played well, then silence: a bow or a plucked string runs out
     else if (!hold) this.targetY += 110 * dt;
     this.targetY = Math.min(BOTTOM - BIRD_R, Math.max(TOP + BIRD_R, this.targetY));
     this.y += (this.targetY - this.y) * (1 - Math.exp(-11 * dt));

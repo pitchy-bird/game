@@ -246,3 +246,22 @@ test('damaged values inside saved progress are repaired', () => {
   Object.assign(good, { games: 4, stars: { open: 3 }, medals: { open: 1 }, best: { open: 195 }, hold: { 62: 4.5 }, notes: { 66: { hit: 2, miss: 1, recent: '101' } }, log: { '2026-01-05': { gates: 9, precise: 7, seconds: 61.5, tries: 11 } }, days: { last: '2026-01-05', streak: 2 }, achievements: ['first'] });
   assert.deepEqual(read(good), good);
 });
+
+test('a note that was played well counts even when the bow runs out; a wrong note afterwards does not', () => {
+  const round = (level, after) => {
+    const g = new Game({ lesson: LESSONS[0], level, width: 650 });
+    let aim = null;
+    let t = 0;
+    while (!g.over && g.seconds < 300) {
+      if (g.target !== aim) { aim = g.target; t = 0; }
+      t += 1 / 60;
+      const midi = t < 0.3 ? 0 : t < 1.1 ? aim.note : after(aim.note);
+      g.update(1 / 60, midi ? midiToFreq(midi) : -1);
+    }
+    return g;
+  };
+  for (const level of ['easy', 'medium', 'hard']) {
+    assert.equal(round(level, () => 0).stars, 3, level);
+    assert.equal(round(level, (n) => n + 7).won, false, level);
+  }
+});
