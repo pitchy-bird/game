@@ -29,7 +29,7 @@ jobs:
       - run: npm run android
         env:
           VERSION_CODE: ${{ github.run_number }}
-      - run: ./gradlew assembleDebug --no-daemon
+      - run: ./gradlew assembleDebug bundleRelease --no-daemon
         working-directory: android
       - name: Check APK contents
         run: |
@@ -43,6 +43,11 @@ jobs:
         with:
           name: pitchy-bird-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pitchy-bird-release-unsigned
+          path: android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
   emulator:
     needs: android

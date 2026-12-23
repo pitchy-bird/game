@@ -49,6 +49,7 @@ export function openSettings() {
     ['hints', 'hints', yesNo],
     ['sound', 'sound', yesNo],
     ['tuning', 'tuning', [[440, '440'], [441, '441'], [442, '442']]],
+    ['anyOctave', 'anyOctave', yesNo, 'anyOctaveWhy'],
     ['unlockAll', 'unlockAll', yesNo],
   ];
   const scroll = $('sheet').querySelector('.settings') ? $('sheet').scrollTop : 0;

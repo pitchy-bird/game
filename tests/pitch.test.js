@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { detectPitch, PitchTracker, gateFromNoise } from '../js/pitch.js';
-import { parseNote, midiToFreq, noteName, centsOff, fingering, staffPosition, setTuning } from '../js/notes.js';
+import { parseNote, midiToFreq, noteName, centsOff, fingering, staffPosition, setTuning, nearestOctave } from '../js/notes.js';
 
 const SR = 48000;
 // Violin-like: strong upper harmonics, which is what causes octave errors.
@@ -93,4 +93,13 @@ test('concert pitch can be changed', () => {
   assert.equal(midiToFreq(69), 442);
   setTuning(440);
   assert.equal(midiToFreq(69), 440);
+});
+
+test('any octave: a low voice is matched to the target note', () => {
+  const freq = midiToFreq(parseNote('D3') + 0.2);
+  assert.ok(Math.abs(centsOff(nearestOctave(freq, parseNote('D4')), parseNote('D4')) - 20) < 0.01);
+  assert.equal(nearestOctave(440, 69), 440);
+  const buf = Float32Array.from({ length: 2048 }, (_, i) => 0.2 * Math.sin((2 * Math.PI * 98 * i) / 48000) + 0.1 * Math.sin((4 * Math.PI * 98 * i) / 48000));
+  assert.equal(detectPitch(buf, 48000), -1);
+  assert.ok(Math.abs(detectPitch(buf, 48000, { minHz: 75 }) - 98) < 0.5);
 });

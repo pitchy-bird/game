@@ -12,7 +12,7 @@ import * as audio from './audio.js';
 const TUNED_CENTS = 5;
 
 /** Opens the tool screen; tick(dt, freq) runs every frame until the player leaves. */
-export function openTool(title, html, { tick = null, onLeave = null } = {}) {
+export function openTool(title, html, { tick = null, onLeave = null, octaveOf = () => null } = {}) {
   let raf = 0;
   let last = performance.now();
   show('tool', {
@@ -32,7 +32,7 @@ export function openTool(title, html, { tick = null, onLeave = null } = {}) {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     raf = requestAnimationFrame(loop); // first, so tick() may leave the screen
-    tick(dt, audio.readPitch());
+    tick(dt, audio.readPitch(octaveOf()));
   };
   raf = requestAnimationFrame(loop);
 }
@@ -129,6 +129,7 @@ export const openHold = () => withMic(() => {
       <div class="hold-time" id="holdTime">0.0</div><p id="holdHint"></p><small id="holdBest"></small></div>
     <button class="btn primary wide" id="holdAgain" hidden>${t('holdAgain')}</button>`, {
     onLeave() { if (!done) attempt(false); },
+    octaveOf: () => (settings.anyOctave ? note : null),
     tick(dt, freq) {
       if (done || audio.isMuted()) return;
       const cents = freq > 0 ? centsOff(freq, note) : null;

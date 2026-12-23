@@ -27,6 +27,9 @@ export function noteName(midi, style = 'letters', lang = 'az') {
 /** How far the played pitch is from the target, in cents (+ = sharp). */
 export const centsOff = (freq, targetMidi) => (freqToMidi(freq) - targetMidi) * 100;
 
+/** Moves a pitch by whole octaves to land as close to the target as possible. */
+export const nearestOctave = (freq, targetMidi) => freq * 2 ** Math.round((targetMidi - freqToMidi(freq)) / 12);
+
 export const STRINGS_MIDI = [55, 62, 69, 76]; // G3 D4 A4 E5
 
 /** First-position fingering: the open string to use, finger 0–4 and whether it sits low or high. */

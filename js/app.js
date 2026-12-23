@@ -26,7 +26,7 @@ export const starText = (n) => '⭐'.repeat(n) + '☆'.repeat(3 - n);
 /** "Re simi · 2-ci barmaq (aşağı)" */
 export function fingerText(midi) {
   const { string, finger, place } = fingering(midi);
-  const on = t('string').replace('{n}', label(string));
+  const on = t('string').replace('{n}', label(string).replace(/\d/, ''));
   return `${on} · ${t('fingers')[finger]}${place ? ` (${t(place)})` : ''}`;
 }
 

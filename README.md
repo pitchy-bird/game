@@ -2,13 +2,16 @@
 
 A violin intonation game for young beginners: play or sing a note and the bird flies to that height.
 
+![Pitchy Bird](store/feature.png)
+
 ## Features
 
-- Real-time pitch detection (YIN), with room-noise calibration and a cents meter
-- Lessons: open strings, first fingers, D and G major scales, two melodies, endless flight
-- Easy / medium / hard, game and practice modes, hear-the-note-first
-- Stars, lesson unlocking, daily goal, day streak, awards, weak-note statistics
-- Azerbaijani and English; Do Re Mi or C D E
+- Real-time pitch detection (YIN) with room-noise calibration, a cents meter and a tolerance per level
+- 16 lessons in four worlds: strings, scales, songs that keep their rhythm, endless flight
+- Practice mode in which the gate waits for the note; staff, string and finger shown for every note
+- Tools: violin tuner, long-note balloon, ear and note-reading quizzes, metronome, a lesson built from tricky notes
+- Stars, daily goal, day streak, awards, bird outfits, weekly report for parents
+- Azerbaijani and English; Do Re Mi or C D E; A = 440, 441 or 442 Hz
 - Installable web app that works offline; Android build through Capacitor
 
 Microphone audio is processed on the device only. Nothing is recorded or sent.
@@ -18,21 +21,23 @@ Microphone audio is processed on the device only. Nothing is recorded or sent.
 ```sh
 npm run serve      # http://127.0.0.1:8080 (the microphone needs localhost or HTTPS)
 npm test           # unit tests
-npm run e2e        # browser test, needs Playwright installed
+npm run e2e        # browser tests with a synthetic violin, needs Playwright
 ```
+
+CI also installs the APK on an Android emulator and plays it (`tests/android.mjs`).
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `js/pitch.js`, `js/notes.js` | pitch detection and note maths |
+| `js/pitch.js`, `js/notes.js`, `js/audio.js` | pitch detection, note maths, microphone and sounds |
 | `js/game.js`, `js/lessons.js` | simulation, levels, lessons |
-| `js/render.js`, `js/main.js` | canvas drawing and screens |
-| `js/storage.js` | progress and statistics |
+| `js/storage.js`, `js/rewards.js` | progress, statistics, awards, outfits |
+| `js/home.js`, `js/play.js`, `js/panels.js` | home, a round of the game, dialogs |
+| `js/tools.js`, `js/quiz.js`, `js/metronome.js` | practice tools |
+| `js/render.js`, `js/bird.js`, `js/staff.js` | drawing |
+| `js/app.js`, `js/ui.js`, `js/mic.js`, `js/main.js` | shared state, screens and dialogs, microphone flow, entry point |
 | `sw.js` | offline cache (bump `VERSION` when files change) |
+| `resources/`, `scripts/` | Android resources, build and store-image scripts |
 
 See [docs/RELEASE.md](docs/RELEASE.md) for publishing.
-
-## Roadmap
-
-Teacher dashboard, accounts and leaderboards, more instruments.
