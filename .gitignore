@@ -143,6 +143,6 @@ vite.config.ts.timestamp-*
 .vite/
 
 # Capacitor build output
-www/
-android/
+/www/
+/android/
 test-results/
