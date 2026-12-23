@@ -84,3 +84,13 @@ test('weak notes are ranked by miss rate', () => {
   recordNote(s, 69, true); recordNote(s, 69, false); recordNote(s, 62, false); recordNote(s, 64, true);
   assert.deepEqual(weakNotes(s).map((w) => w.midi), [62, 69]);
 });
+
+test('playing a neighbouring or out-of-tune note never earns 3 stars', () => {
+  for (const level of Object.keys(LEVELS))
+    for (const off of [1, -1, 0.6]) {
+      const g = new Game({ lesson: LESSONS[2], level });
+      for (let i = 0; i < 12000 && !g.over; i++) g.update(DT, midiToFreq(g.target.note + off));
+      assert.ok(g.stars < 3, `${level} ${off}`);
+      assert.ok(g.precise <= 1, `${level} ${off}: ${g.precise}`);
+    }
+});
