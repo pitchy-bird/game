@@ -177,7 +177,7 @@ function frame(now) {
   game.update(dt, freq, listening);
 
   for (const e of game.events.splice(0)) {
-    if (e.type === 'pass') { store.recordNote(state, e.note, true); renderer.burst(BIRD_X, game.y); }
+    if (e.type === 'pass') { store.recordNote(state, e.note, e.precise); if (e.precise) renderer.burst(BIRD_X, game.y); }
     if (e.type === 'hit') { store.recordNote(state, e.note, false); navigator.vibrate?.(120); }
     if (e.type === 'end') {
       hud(freq, listening);
@@ -198,8 +198,8 @@ function hud(freq, listening) {
   let cents = null;
   if (freq > 0 && target) {
     cents = centsOff(freq, target.note);
-    hint = Math.abs(cents) <= 25 ? t('great') : cents < 0 ? t('higher') : t('lower');
-    if (Math.abs(cents) > 25 && Math.abs(cents) < 100) hint += ` (${Math.round(Math.abs(cents))} ${t('cents')})`;
+    hint = Math.abs(cents) <= game.level.tolerance ? t('great') : cents < 0 ? t('higher') : t('lower');
+    if (Math.abs(cents) > game.level.tolerance && Math.abs(cents) < 100) hint += ` (${Math.round(Math.abs(cents))} ${t('cents')})`;
   }
   $('heard').textContent = freq > 0 ? label(freqToMidi(freq)) : '—';
   $('hint').textContent = hint;
@@ -221,7 +221,7 @@ function finish() {
   if (g.stars && next) actions.push([`${next.icon} ▶`, () => { closeModal(); startLesson(next); }, true]);
   modal(`<div class="big">${g.won ? (g.practice ? '🧘' : starText(g.stars)) : '💪'}</div>
     <h2>${g.won ? t('win') : t('lose')}</h2>
-    <p>${t('score')}: ${g.score}${record ? ' · 🏅 ' + t('record') : ''}<br>${t('cleared')}: ${g.cleared}${lesson.notes ? ' / ' + g.total : ''}</p>
+    <p>${t('score')}: ${g.score}${record ? ' · 🏅 ' + t('record') : ''}<br>${t('cleared')}: ${g.cleared}${lesson.notes ? ' / ' + g.total : ''}<br>🎯 ${t('inTune')}: ${g.precise}</p>
     ${weak ? `<p>${t('weak')} <b>${weak}</b></p>` : ''}
     ${fresh.map((a) => `<p>${a.icon} ${t('newAward')} <b>${a[settings.lang]}</b></p>`).join('')}`, actions);
 }

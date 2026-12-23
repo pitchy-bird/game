@@ -13,11 +13,12 @@ export const LESSONS = [
   { id: 'free', icon: '♾️', notes: null, pool: seq('G3 A3 B3 C4 D4 E4 F#4 G4 A4 B4 C5 D5 E5'), az: 'Sonsuz uçuş', en: 'Endless flight' },
 ];
 
-// gap: opening height in semitones; speed: world units per second; spacing: distance between gates.
+// gap: opening height in semitones; speed: world units per second; spacing: distance between gates;
+// tolerance: how many cents off still counts as in tune.
 export const LEVELS = {
-  easy: { gap: 6.5, speed: 95, spacing: 340, lives: 5 },
-  medium: { gap: 4.6, speed: 125, spacing: 310, lives: 3 },
-  hard: { gap: 3.2, speed: 165, spacing: 280, lives: 3 },
+  easy: { gap: 6.5, speed: 95, spacing: 340, lives: 5, tolerance: 45 },
+  medium: { gap: 4.6, speed: 125, spacing: 310, lives: 3, tolerance: 30 },
+  hard: { gap: 3.2, speed: 165, spacing: 280, lives: 3, tolerance: 20 },
 };
 
 /** Visible pitch range for a lesson: zoom in so small ranges are easier to aim at. */

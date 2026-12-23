@@ -1,5 +1,5 @@
 // Game simulation: time-based, no DOM, so it can be unit tested.
-import { freqToMidi } from './notes.js';
+import { freqToMidi, centsOff } from './notes.js';
 import { LEVELS, rangeFor } from './lessons.js';
 
 export const WORLD_H = 600;
@@ -8,6 +8,7 @@ export const BOTTOM = 560;
 export const BIRD_X = 150;
 export const BIRD_R = 18;
 export const GATE_W = 70;
+const IN_TUNE_SECONDS = 0.15; // long enough that sliding past the note does not count
 
 export class Game {
   constructor({ lesson, level = 'easy', practice = false, width = 800, random = Math.random }) {
@@ -23,6 +24,7 @@ export class Game {
     this.spawned = 0;
     this.passed = 0;
     this.cleared = 0;
+    this.precise = 0;
     this.streak = 0;
     this.bestStreak = 0;
     this.score = 0;
@@ -49,7 +51,7 @@ export class Game {
     let note;
     if (this.lesson.notes) note = this.lesson.notes[this.spawned];
     else note = this.lesson.pool[Math.floor(this.random() * this.lesson.pool.length)];
-    this.gates.push({ x, note, y: this.yFor(note), done: false, hit: false });
+    this.gates.push({ x, note, y: this.yFor(note), done: false, hit: false, inTune: 0 });
     this.spawned++;
   }
 
@@ -65,6 +67,9 @@ export class Game {
     else if (!hold) this.targetY += 110 * dt;
     this.targetY = Math.min(BOTTOM - BIRD_R, Math.max(TOP + BIRD_R, this.targetY));
     this.y += (this.targetY - this.y) * (1 - Math.exp(-11 * dt));
+
+    const aim = this.target;
+    if (aim && freq > 0 && !hold && Math.abs(centsOff(freq, aim.note)) <= this.level.tolerance) aim.inTune += dt;
 
     const dx = this.level.speed * dt;
     for (const g of this.gates) g.x -= dx;
@@ -93,8 +98,10 @@ export class Game {
           this.cleared++;
           this.streak++;
           this.bestStreak = Math.max(this.bestStreak, this.streak);
-          this.score += 10 + Math.min(this.streak - 1, 10);
-          this.events.push({ type: 'pass', note: g.note });
+          const precise = g.inTune >= IN_TUNE_SECONDS;
+          if (precise) this.precise++;
+          this.score += 10 + Math.min(this.streak - 1, 10) + (precise ? 5 : 0);
+          this.events.push({ type: 'pass', note: g.note, precise });
         }
         if (this.passed >= this.total) this.finish(true);
       }
@@ -108,11 +115,12 @@ export class Game {
     this.events.push({ type: 'end', won });
   }
 
-  /** 0–3 stars, by share of gates cleared. Practice earns none. */
+  /** 0–3 stars, by share of gates cleared; the third also needs notes in tune. Practice earns none. */
   get stars() {
     if (this.practice) return 0;
     const ratio = this.lesson.notes ? this.cleared / this.total : Math.min(1, this.cleared / 20);
     if (this.lesson.notes && !this.won) return 0;
-    return ratio >= 0.95 ? 3 : ratio >= 0.75 ? 2 : ratio >= 0.5 ? 1 : 0;
+    const inTune = this.cleared && this.precise / this.cleared >= 0.8;
+    return ratio >= 0.95 && inTune ? 3 : ratio >= 0.75 ? 2 : ratio >= 0.5 ? 1 : 0;
   }
 }
