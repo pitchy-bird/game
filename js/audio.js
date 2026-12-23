@@ -24,7 +24,7 @@ export const onMicLost = (fn) => { onLost = fn; };
 export const forgetCalibration = () => { gate = null; };
 
 function context() {
-  ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+  ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state !== 'running') ctx.resume(); // also 'interrupted' on iOS
   return ctx;
 }
@@ -86,7 +86,7 @@ let wave = null;
 
 function voice(freq, start, dur, volume) {
   const ac = context();
-  wave ||= ac.createPeriodicWave(new Float32Array(PARTIALS.length), new Float32Array(PARTIALS));
+  wave = wave || ac.createPeriodicWave(new Float32Array(PARTIALS.length), new Float32Array(PARTIALS));
   const amp = ac.createGain();
   amp.gain.setValueAtTime(0.0001, start);
   amp.gain.exponentialRampToValueAtTime(volume, start + 0.04);

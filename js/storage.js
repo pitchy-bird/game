@@ -98,14 +98,14 @@ export function save(storage, state, key = KEY) {
 export const totalStars = (state) => LESSONS.reduce((sum, l) => sum + (state.stars[l.id] || 0), 0);
 
 export function recordNote(state, midi, ok) {
-  const n = (state.notes[midi] ||= { hit: 0, miss: 0, recent: '' });
+  const n = state.notes[midi] = state.notes[midi] || { hit: 0, miss: 0, recent: '' };
   n[ok ? 'hit' : 'miss']++;
   n.recent = ((n.recent || '') + (ok ? '1' : '0')).slice(-RECENT);
 }
 
 /** Adds practice to today's log and keeps the day streak. */
 export function recordPractice(state, { gates = 0, precise = 0, seconds = 0, tries = gates }, today = dayKey()) {
-  const day = (state.log[today] ||= { gates: 0, precise: 0, seconds: 0, tries: 0 });
+  const day = state.log[today] = state.log[today] || { gates: 0, precise: 0, seconds: 0, tries: 0 };
   day.gates += gates;
   day.precise += precise;
   day.seconds += seconds;

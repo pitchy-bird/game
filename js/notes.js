@@ -34,7 +34,7 @@ export const STRINGS_MIDI = [55, 62, 69, 76]; // G3 D4 A4 E5
 
 /** First-position fingering: the open string to use, finger 0–4 and whether it sits low or high. */
 export function fingering(midi) {
-  const string = STRINGS_MIDI.filter((s) => s <= midi).at(-1) ?? STRINGS_MIDI[0];
+  const string = [...STRINGS_MIDI].reverse().find((s) => s <= midi) ?? STRINGS_MIDI[0];
   const [finger, place] = [[0, ''], [1, 'low'], [1, ''], [2, 'low'], [2, ''], [3, ''], [3, 'high'], [4, '']][midi - string] || [4, ''];
   return { string, finger, place };
 }

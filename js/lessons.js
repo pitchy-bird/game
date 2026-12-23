@@ -41,7 +41,7 @@ export const LESSONS = [
 export function weakLesson(midis, random = Math.random) {
   const notes = [];
   while (notes.length < 12) {
-    const options = midis.length > 1 ? midis.filter((m) => m !== notes.at(-1)) : midis;
+    const options = midis.length > 1 ? midis.filter((m) => m !== notes[notes.length - 1]) : midis;
     notes.push(options[Math.floor(random() * options.length)]);
   }
   return { id: 'weak', world: 'steps', icon: '🎯', notes, beats: notes.map(() => 1), extra: true, az: 'Çətin notalar', en: 'Tricky notes' };

@@ -176,7 +176,7 @@ export class EchoGuard {
     const n = this.note;
     if (!n) return;
     const same = freq > 0 && Math.abs(freqToMidi(freq) - n.midi) < 0.6;
-    if (now < n.at + 15) { n.before ||= same; return; } // the child is already playing it: nothing to learn
+    if (now < n.at + 15) { n.before = n.before || same; return; } // the child is already playing it: nothing to learn
     if (!same) return;
     if (!n.before) this.lag = Math.max(Math.min(now - n.at, 600), this.lag * 0.8);
     this.note = null;
