@@ -40,6 +40,7 @@ CI also installs the APK on an Android emulator and plays it (`tests/android.mjs
 | `js/tools.js`, `js/quiz.js`, `js/metronome.js`, `js/composer.js` | practice tools, own songs |
 | `js/render.js`, `js/bird.js`, `js/staff.js` | drawing |
 | `js/app.js`, `js/ui.js`, `js/mic.js`, `js/main.js` | shared state, screens and dialogs, microphone flow, entry point |
+| `js/away.js`, `js/compat.js`, `js/old.js` | leaving and returning to the app, older browsers |
 | `sw.js` | offline cache (bump `VERSION` when files change) |
 | `resources/`, `scripts/` | Android resources, build and store-image scripts |
 
