@@ -29,6 +29,24 @@ public class MainActivity extends BridgeActivity {
         getBridge().getWebView().addJavascriptInterface(new Screen(), "PitchyScreen");
     }
 
+    // Reported to the page directly, so that the microphone surely closes in the background (see away.js).
+    @Override
+    public void onStop() {
+        tell("pitchy-away");
+        super.onStop();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        tell("pitchy-back");
+    }
+
+    private void tell(String event) {
+        if (getBridge() == null || getBridge().getWebView() == null) return;
+        getBridge().getWebView().evaluateJavascript("window.dispatchEvent(new Event('" + event + "'))", null);
+    }
+
     /** Lets a round keep the screen on: nobody touches it while playing the violin. */
     private class Screen {
 

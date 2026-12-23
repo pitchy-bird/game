@@ -1,4 +1,5 @@
 // A round of the game: intro, loop, HUD, pause and result.
+import { onAway } from './away.js';
 import { Game, BIRD_X } from './game.js';
 import { LESSONS } from './lessons.js';
 import { midiToFreq, centsOff, freqToMidi } from './notes.js';
@@ -242,7 +243,7 @@ $('nextNote').onclick = () => {
   if (lastTarget) showHint(lastTarget.note);
 };
 $('listenBtn').onclick = () => { const g = game?.target; if (g && !paused) hear(g.note); };
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+onAway(pause);
 window.addEventListener('resize', () => {
   if (screen() !== 'play' || !renderer) return;
   fit();

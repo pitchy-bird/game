@@ -121,6 +121,12 @@ const scenarios = {
     await page.click('[data-tool="tuner"]');
     await primary(page);
     await page.waitForSelector('#dial');
+    // Android reports the background directly: the microphone must close, then come back.
+    const micState = () => page.evaluate(() => window.__stream.getTracks()[0].readyState);
+    await page.evaluate(() => window.dispatchEvent(new Event('pitchy-away')));
+    assert.equal(await micState(), 'ended');
+    await page.evaluate(() => window.dispatchEvent(new Event('pitchy-back')));
+    await page.waitForFunction(() => window.__stream.getTracks()[0].readyState === 'live');
     await page.evaluate(() => { window.__mode = 68.8; });
     await page.waitForFunction(() => /Aşağıdır/.test(document.getElementById('dialHint').textContent));
     for (const midi of [55, 62, 69, 76]) {

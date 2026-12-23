@@ -24,6 +24,7 @@ export const fakeMic = () => {
       amp.gain.value = note ? 0.3 : 0;
       if (note) osc.frequency.value = 440 * 2 ** ((note - 69) / 12);
     }, 30);
+    window.__stream = out.stream;
     return out.stream;
   };
 };
