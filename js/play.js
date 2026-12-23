@@ -127,6 +127,7 @@ function aim(target) {
 function frame(now) {
   if (paused || !game) return;
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+  renderer.adapt(now - last);
   last = now;
   const freq = audio.readPitch(settings.anyOctave && game.target ? game.target.note : null);
   if (countdown > 0) {

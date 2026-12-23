@@ -21,6 +21,8 @@ export class Renderer {
     this.reserved = 0;
     this.ctx = canvas.getContext('2d');
     this.reset();
+    this.quality = 1; // lowered on slow phones
+    this.slow = 0;
     this.resize();
   }
 
@@ -31,12 +33,21 @@ export class Renderer {
     this.travel = 0;
   }
 
+  /** Draws fewer pixels when most frames of the last seconds came late (under about 40 a second). */
+  adapt(ms) {
+    this.slow = Math.max(0, this.slow + (ms > 25 ? 1 : -1));
+    if (this.slow < 60 || this.quality <= 0.5) return;
+    this.quality = Math.max(0.5, this.quality * 0.75);
+    this.slow = 0;
+    this.resize();
+  }
+
   resize() {
     const { clientWidth: cw, clientHeight: ch } = this.canvas;
     if (!cw || !ch) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = cw * dpr;
-    this.canvas.height = ch * dpr;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2) * this.quality;
+    this.canvas.width = Math.round(cw * dpr);
+    this.canvas.height = Math.round(ch * dpr);
     // Keep the note area clear of the panel at the bottom.
     const usable = ch - this.reserved;
     const scale = Math.min(cw / MIN_W, usable / WORLD_H);
