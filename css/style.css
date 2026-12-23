@@ -150,6 +150,7 @@ footer a { color: var(--blue); }
 .question .staff { width: 210px; height: 190px; }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 10px; }
 .answers.of-3 { grid-template-columns: repeat(3, 1fr); }
+.card .chip, .card .btn { background: var(--pale); }
 .answers .btn { background: var(--pale); font-size: 1.2rem; }
 .answers .btn.good { background: #c9f4db; box-shadow: 0 4px 0 var(--green); }
 .answers .btn.bad { background: #ffd9e3; box-shadow: 0 4px 0 var(--red); }
