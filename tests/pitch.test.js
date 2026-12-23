@@ -58,3 +58,19 @@ test('note names', () => {
   assert.equal(noteName(69, 'solfege', 'az'), 'Lya');
   assert.equal(noteName(69, 'solfege', 'en'), 'La');
 });
+
+test('vibrato (±20 cents, 6 Hz) stays on the right note', () => {
+  const t = new PitchTracker();
+  for (let frame = 0; frame < 60; frame++) {
+    const f = 440 * 2 ** ((20 * Math.sin((2 * Math.PI * 6 * frame) / 60)) / 1200);
+    const v = t.push(detectPitch(tone(f), SR));
+    assert.ok(Math.abs(centsOff(v, 69)) < 30, String(v));
+  }
+});
+
+test('one detection is fast enough for 60 fps', () => {
+  const buf = tone(196);
+  const start = performance.now();
+  for (let i = 0; i < 50; i++) detectPitch(buf, SR);
+  assert.ok((performance.now() - start) / 50 < 8);
+});

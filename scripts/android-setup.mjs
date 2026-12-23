@@ -3,10 +3,9 @@ import { readFile, writeFile, cp } from 'node:fs/promises';
 
 async function edit(path, from, to) {
   const text = await readFile(path, 'utf8');
-  if (typeof from === "string" && !text.includes(from)) throw new Error(`${path}: "${from}" not found`);
-  const next = text.replace(from, to);
-  if (next === text) throw new Error(`${path}: nothing changed for ${from}`);
-  await writeFile(path, next);
+  const found = typeof from === 'string' ? text.includes(from) : from.test(text);
+  if (!found) throw new Error(`${path}: ${from} not found`);
+  await writeFile(path, text.replace(from, to));
 }
 
 const res = 'android/app/src/main/res';
