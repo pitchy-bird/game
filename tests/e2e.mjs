@@ -1,7 +1,7 @@
 // Plays the real app in Chromium with a synthetic "violin". Independent scenarios run side by side.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { launch, engine } from './helpers.mjs';
+import { launch, engine, fakeMic } from './helpers.mjs';
 
 await mkdir('test-results', { recursive: true });
 const app = await launch(8099);
@@ -231,6 +231,22 @@ const scenarios = {
     await page.click('#deletePlayer');
     await Promise.all([page.waitForEvent('load'), button(page, 'Bəli, sil')]);
     assert.match(await page.textContent('#totalStars'), /3/);
+    await context.close();
+  },
+
+  async 'leaving while the microphone opens'() {
+    const slow = `(${fakeMic})(); { const open = MediaDevices.prototype.getUserMedia; window.__opened = 0; MediaDevices.prototype.getUserMedia = async () => { await new Promise((r) => setTimeout(r, 600)); window.__opened++; return open(); }; }`;
+    const { context, page } = await app.open(PHONE, { mic: { content: slow } });
+    await page.click('[data-tool="tuner"]');
+    await page.click('#sheet .primary');
+    await page.waitForTimeout(100);
+    await page.evaluate(() => window.dispatchEvent(new Event('pitchy-away')));
+    await page.waitForFunction(() => window.__stream?.getTracks()[0].readyState === 'ended');
+    await page.waitForTimeout(800);
+    assert.equal(await page.evaluate(() => window.__opened), 1);
+    await page.evaluate(() => window.dispatchEvent(new Event('pitchy-back')));
+    await page.waitForSelector('#dial');
+    assert.equal(await page.evaluate(() => window.__stream.getTracks()[0].readyState), 'live');
     await context.close();
   },
 
