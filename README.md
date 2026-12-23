@@ -1,47 +1,38 @@
 # Pitchy Bird
 
-Pitchy Bird is a pitch-controlled arcade game inspired by Flappy Bird.
-
-Instead of tapping the screen, players control the bird using their voice or a musical instrument. The game is designed to make pitch and intonation practice more engaging through gameplay.
+A violin intonation game for young beginners: play or sing a note and the bird flies to that height.
 
 ## Features
 
-- Real-time pitch detection
-- Pitch-controlled gameplay
-- Interactive music training
-- Browser-based prototype
-- Designed for fretless instruments such as violin
+- Real-time pitch detection (YIN), with room-noise calibration and a cents meter
+- Lessons: open strings, first fingers, D and G major scales, two melodies, endless flight
+- Easy / medium / hard, game and practice modes, hear-the-note-first
+- Stars, lesson unlocking, daily goal, day streak, awards, weak-note statistics
+- Azerbaijani and English; Do Re Mi or C D E
+- Installable web app that works offline; Android build through Capacitor
 
-## Tech Stack
+Microphone audio is processed on the device only. Nothing is recorded or sent.
 
-(Current)
+## Run
 
-- HTML
-- CSS
-- JavaScript
-- Web Audio API
+```sh
+npm run serve      # http://127.0.0.1:8080 (the microphone needs localhost or HTTPS)
+npm test           # unit tests
+npm run e2e        # browser test, needs Playwright installed
+```
 
-(Planned)
+## Layout
 
-- TypeScript
-- Capacitor
-- GitHub Actions
-- Mobile support (Android & iOS)
+| Path | What |
+| --- | --- |
+| `js/pitch.js`, `js/notes.js` | pitch detection and note maths |
+| `js/game.js`, `js/lessons.js` | simulation, levels, lessons |
+| `js/render.js`, `js/main.js` | canvas drawing and screens |
+| `js/storage.js` | progress and statistics |
+| `sw.js` | offline cache (bump `VERSION` when files change) |
+
+See [docs/RELEASE.md](docs/RELEASE.md) for publishing.
 
 ## Roadmap
 
-- Refactor the codebase into a modular architecture
-- Improve pitch detection accuracy
-- Add multiple difficulty levels
-- Add player statistics
-- Mobile release
-- Teacher dashboard
-- Support for additional instruments
-
-## Project Status
-
-🚧 MVP in development.
-
-## Team
-
-Developed by the Pitchy Bird team.
+Teacher dashboard, accounts and leaderboards, more instruments.
