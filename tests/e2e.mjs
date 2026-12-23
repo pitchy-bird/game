@@ -194,6 +194,35 @@ const scenarios = {
     await context.close();
   },
 
+  async 'players and moving progress'() {
+    const { context, page } = await app.open(PHONE, { saved: { stars: { open: 3 }, games: 2 } });
+    const sheet = async (id) => { await page.click('#openSettings'); await page.click(id); };
+    await sheet('#transfer');
+    const code = await page.inputValue('#codeOut');
+    await page.fill('#codeIn', 'wrong');
+    await page.click('#useCode');
+    assert.match(await page.textContent('.toast'), /düzgün deyil/);
+    await page.keyboard.press('Escape');
+    await sheet('#players');
+    await page.fill('#newName', 'Aylin');
+    await Promise.all([page.waitForEvent('load'), page.click('#addPlayer')]);
+    await page.click('#sheet .btn >> nth=0'); // skip the tutorial
+    assert.match(await page.textContent('#bubble'), /Aylin/);
+    assert.match(await page.textContent('#totalStars'), /0/);
+    await sheet('#players');
+    await shot(page, 'players');
+    await page.keyboard.press('Escape');
+    await sheet('#transfer');
+    await page.fill('#codeIn', code);
+    await Promise.all([page.waitForEvent('load'), page.click('#useCode')]);
+    assert.match(await page.textContent('#totalStars'), /3/);
+    await sheet('#players');
+    await page.click('#deletePlayer');
+    await Promise.all([page.waitForEvent('load'), button(page, 'Bəli, sil')]);
+    assert.match(await page.textContent('#totalStars'), /3/);
+    await context.close();
+  },
+
   async 'microphone refused'() {
     const refuse = () => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; };
     const { context, page } = await app.open(PHONE, { mic: refuse });

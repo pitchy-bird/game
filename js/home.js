@@ -1,5 +1,5 @@
 // Home screen: mascot, daily goal, flight path and tools.
-import { $, t, state, settings, local, starText, nav } from './app.js';
+import { $, t, state, settings, local, starText, nav, playerName } from './app.js';
 import { LESSONS, WORLDS } from './lessons.js';
 import * as store from './storage.js';
 
@@ -24,8 +24,10 @@ export function nextTip() {
 
 function greeting(today, streak) {
   if (today >= store.DAILY_GOAL) return t('greetDone');
+  const name = playerName();
+  if (name && !state.games) return t('greetName').replace('{n}', name);
   if (streak >= 2) return t('greetStreak').replace('{n}', streak);
-  return state.games ? t('greetBack') : t('greet');
+  return state.games ? (name ? t('greetNameBack').replace('{n}', name) : t('greetBack')) : t('greet');
 }
 
 function week(today) {

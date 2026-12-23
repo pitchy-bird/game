@@ -2,7 +2,7 @@
 const VERSION = 'pitchybird-0.3.0';
 const FILES = [
   './', 'index.html', 'privacy.html', 'manifest.webmanifest', 'css/style.css',
-  'js/app.js', 'js/audio.js', 'js/bird.js', 'js/composer.js', 'js/game.js', 'js/home.js', 'js/i18n.js', 'js/lessons.js', 'js/main.js', 'js/metronome.js', 'js/mic.js', 'js/notes.js', 'js/panels.js', 'js/pitch.js', 'js/play.js', 'js/quiz.js', 'js/render.js', 'js/rewards.js', 'js/staff.js', 'js/storage.js', 'js/tools.js', 'js/ui.js',
+  'js/app.js', 'js/audio.js', 'js/bird.js', 'js/composer.js', 'js/game.js', 'js/home.js', 'js/i18n.js', 'js/lessons.js', 'js/main.js', 'js/metronome.js', 'js/mic.js', 'js/notes.js', 'js/panels.js', 'js/pitch.js', 'js/play.js', 'js/profiles.js', 'js/quiz.js', 'js/render.js', 'js/rewards.js', 'js/staff.js', 'js/storage.js', 'js/tools.js', 'js/ui.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/nunito-latin-700-normal.woff2', 'fonts/nunito-latin-900-normal.woff2',
   'fonts/music-subset.woff2',

@@ -2,7 +2,7 @@
 import { BIRD_COLORS, OUTFITS } from './rewards.js';
 import { LESSONS, cleanSongs } from './lessons.js';
 
-const KEY = 'pitchybird.v1';
+export const KEY = 'pitchybird.v1';
 const LOG_DAYS = 60;
 const RECENT = 10; // how many of the latest tries decide whether a note is "tricky"
 
@@ -52,17 +52,17 @@ export function addDays(key, n) {
   return dayKey(d);
 }
 
-export function load(storage, lang) {
+export function load(storage, lang, key = KEY) {
   const base = defaults(lang);
   let saved = null;
-  try { saved = JSON.parse(storage.getItem(KEY)); } catch { /* corrupted or blocked storage: start fresh */ }
+  try { saved = JSON.parse(storage.getItem(key)); } catch { /* corrupted or blocked storage: start fresh */ }
   if (!isObject(saved)) return base;
   // Take only fields of the expected shape, so an old or damaged save can never break the app.
-  for (const [key, value] of Object.entries(base)) {
-    const v = saved[key];
-    if (Array.isArray(value)) { if (Array.isArray(v)) base[key] = v; }
-    else if (isObject(value)) { if (isObject(v)) base[key] = { ...value, ...v }; }
-    else if (typeof v === typeof value) base[key] = v;
+  for (const [field, value] of Object.entries(base)) {
+    const v = saved[field];
+    if (Array.isArray(value)) { if (Array.isArray(v)) base[field] = v; }
+    else if (isObject(value)) { if (isObject(v)) base[field] = { ...value, ...v }; }
+    else if (typeof v === typeof value) base[field] = v;
   }
   const clean = defaults(lang);
   for (const [key, options] of Object.entries(ALLOWED)) if (!options.includes(base.settings[key])) base.settings[key] = clean.settings[key];
@@ -74,8 +74,8 @@ export function load(storage, lang) {
   return base;
 }
 
-export function save(storage, state) {
-  try { storage.setItem(KEY, JSON.stringify(state)); } catch { /* private mode */ }
+export function save(storage, state, key = KEY) {
+  try { storage.setItem(key, JSON.stringify(state)); } catch { /* private mode */ }
 }
 
 export const totalStars = (state) => LESSONS.reduce((sum, l) => sum + (state.stars[l.id] || 0), 0);
