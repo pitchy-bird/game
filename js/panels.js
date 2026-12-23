@@ -1,5 +1,5 @@
 // Dialogs: tutorial, settings, awards, wardrobe and the weekly report.
-import { $, t, state, settings, persist, resetProgress, label, local, nav, profiles, playerName, switchProfile, addProfile, renameProfile, deleteProfile, restore } from './app.js';
+import { $, t, state, settings, persist, resetProgress, label, local, nav, profiles, playerName, switchProfile, addProfile, renameProfile, deleteProfile, starsOf, restore } from './app.js';
 import { exportCode, PROFILES_MAX } from './profiles.js';
 import { modal, closeModal } from './ui.js';
 import { BIRD_COLORS, OUTFITS } from './rewards.js';
@@ -91,7 +91,7 @@ export function openSettings() {
 export function openPlayers() {
   const nameOf = (p) => p.name || t('player');
   modal(`<h2>👥 ${t('players')}</h2><p class="note">🔒 ${t('playersWhy')}</p>
-    <div class="players">${profiles.list.map((p) => `<button class="chip" data-player="${p.id}" aria-pressed="${p.id === profiles.active}">🐤 ${nameOf(p)}</button>`).join('')}</div>
+    <div class="players">${profiles.list.map((p) => `<button class="chip" data-player="${p.id}" aria-pressed="${p.id === profiles.active}">🐤 ${nameOf(p)} <small>⭐ ${starsOf(p.id)}</small></button>`).join('')}</div>
     <label class="setting"><b>${t('myName')}</b><input class="field" id="myName" maxlength="24" autocomplete="off" value="${playerName()}"></label>
     ${profiles.list.length < PROFILES_MAX ? `<label class="setting"><b>${t('newPlayer')}</b><span class="inline"><input class="field" id="newName" maxlength="24" autocomplete="off" placeholder="${t('nameHint')}"><button class="btn" id="addPlayer">➕</button></span></label>` : ''}
     ${profiles.list.length > 1 ? `<div class="actions"><button class="btn danger" id="deletePlayer">🗑️ ${t('deletePlayer').replace('{n}', playerName() || t('player'))}</button></div>` : ''}`,

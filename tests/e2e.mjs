@@ -214,6 +214,7 @@ const scenarios = {
     assert.match(await page.textContent('#bubble'), /Aylin/);
     assert.match(await page.textContent('#totalStars'), /0/);
     await sheet('#players');
+    assert.deepEqual(await page.locator('[data-player] small').allTextContents(), ['⭐ 3', '⭐ 0']);
     await shot(page, 'players');
     await page.keyboard.press('Escape');
     await sheet('#transfer');

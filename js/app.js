@@ -35,6 +35,8 @@ export function addProfile(name) {
   profiles = { active: id, list: [...profiles.list, { id, name }] };
   switchProfile(id);
 }
+/** Stars of any player on this device. */
+export const starsOf = (id) => store.totalStars(id === profiles.active ? state : store.load(area, settings.lang, profileKey(id)));
 export function renameProfile(name) {
   profiles = { ...profiles, list: profiles.list.map((p) => (p.id === profiles.active ? { ...p, name } : p)) };
   saveProfiles(area, profiles);
