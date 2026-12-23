@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#6c4cf1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>Pitchy Bird</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="home" class="screen">
+    <header class="top">
+      <img src="icons/icon.svg" alt="" class="mascot">
+      <div>
+        <h1>Pitchy Bird</h1>
+        <p data-t="tagline"></p>
+      </div>
+    </header>
+    <section class="card daily">
+      <div class="row"><b data-t="dailyGoal"></b><span id="streak"></span></div>
+      <div class="bar"><i id="dailyBar"></i></div>
+      <small id="dailyText"></small>
+    </section>
+    <nav class="row chips">
+      <button class="chip" id="openSettings">⚙️ <span data-t="settings"></span></button>
+      <button class="chip" id="openAwards">🏆 <span data-t="awards"></span></button>
+    </nav>
+    <div id="lessons" class="lessons"></div>
+    <footer data-t="privacy"></footer>
+  </main>
+
+  <section id="play" class="screen" hidden>
+    <canvas id="game"></canvas>
+    <div class="hud">
+      <button class="round" id="pauseBtn" aria-label="Pause">⏸️</button>
+      <div class="pill" id="hearts"></div>
+      <div class="pill" id="score">0</div>
+      <button class="round" id="listenBtn" aria-label="Listen">🔊</button>
+    </div>
+    <div class="tuner">
+      <div class="tuner-text"><b id="heard">—</b><span id="hint"></span></div>
+      <div class="meter"><i id="needle"></i></div>
+    </div>
+  </section>
+
+  <div id="modal" class="modal" hidden><div class="card sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

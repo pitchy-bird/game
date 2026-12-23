@@ -1,0 +1,19 @@
+// Offline support. Bump VERSION when any listed file changes.
+const VERSION = 'pitchybird-0.2.0';
+const FILES = [
+  './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+  'js/main.js', 'js/audio.js', 'js/game.js', 'js/i18n.js', 'js/lessons.js', 'js/notes.js', 'js/pitch.js', 'js/render.js', 'js/storage.js',
+  'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
+  'fonts/nunito-latin-700-normal.woff2', 'fonts/nunito-latin-900-normal.woff2',
+  'fonts/nunito-latin-ext-700-normal.woff2', 'fonts/nunito-latin-ext-900-normal.woff2',
+];
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
+});
