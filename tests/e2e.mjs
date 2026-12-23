@@ -179,6 +179,10 @@ const scenarios = {
     await page.click('[data-length="2"]');
     await page.click('[data-midi="69"]');
     assert.equal(await page.inputValue('#songCode'), 'D4 E4 F#4 A4:2');
+    await page.click('#toolBack'); // leaving by mistake keeps the draft
+    await page.click('[data-song="new"]');
+    assert.equal(await page.inputValue('#songCode'), 'D4 E4 F#4 A4:2');
+    assert.equal(await page.inputValue('#songName'), 'Layla & <i>');
     await page.click('[data-index="0"]');
     await page.fill('#songCode', 'nonsense');
     await page.locator('#songCode').blur();
