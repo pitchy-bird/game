@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { detectPitch, PitchTracker, gateFromNoise } from '../js/pitch.js';
+import { parseNote, midiToFreq, noteName, centsOff } from '../js/notes.js';
+
+const SR = 48000;
+// Violin-like: strong upper harmonics, which is what causes octave errors.
+function tone(freq, { n = 2048, sr = SR, harmonics = [1, 0.8, 0.5, 0.3], amp = 0.3, noise = 0 } = {}) {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  const total = harmonics.reduce((a, b) => a + b, 0);
+  return Float32Array.from({ length: n }, (_, i) =>
+    harmonics.reduce((s, h, k) => s + h * Math.sin((2 * Math.PI * freq * (k + 1) * i) / sr), 0) * (amp / total) + rnd() * noise);
+}
+
+test('every semitone G3..E5 is within 5 cents, at 44.1 and 48 kHz', () => {
+  for (const sr of [44100, 48000])
+    for (let m = parseNote('G3'); m <= parseNote('E5'); m++) {
+      const f = detectPitch(tone(midiToFreq(m), { sr }), sr);
+      assert.ok(Math.abs(centsOff(f, m)) < 5, `${noteName(m)} @${sr}: got ${f}`);
+    }
+});
+
+test('weak fundamental and noise do not cause octave errors', () => {
+  const f = detectPitch(tone(196, { harmonics: [0.3, 1, 0.7], noise: 0.01 }), SR);
+  assert.ok(Math.abs(f - 196) < 2, String(f));
+});
+
+test('silence and pure noise give no pitch', () => {
+  assert.equal(detectPitch(new Float32Array(2048), SR), -1);
+  assert.equal(detectPitch(tone(440, { amp: 0, noise: 0.1 }), SR), -1);
+});
+
+test('tracker ignores a single glitch and releases after silence', () => {
+  const t = new PitchTracker();
+  for (let i = 0; i < 5; i++) t.push(440);
+  assert.ok(Math.abs(t.push(880) - 440) < 1);
+  for (let i = 0; i < 7; i++) t.push(-1);
+  assert.equal(t.value, -1);
+});
+
+test('tracker follows a real note change quickly', () => {
+  const t = new PitchTracker();
+  for (let i = 0; i < 5; i++) t.push(440);
+  let v;
+  for (let i = 0; i < 3; i++) v = t.push(587.33);
+  assert.ok(Math.abs(v - 587.33) < 1);
+});
+
+test('noise gate is clamped', () => {
+  assert.equal(gateFromNoise([0, 0, 0]), 0.006);
+  assert.equal(gateFromNoise([0.5, 0.5]), 0.05);
+  assert.ok(Math.abs(gateFromNoise([0.008, 0.008]) - 0.02) < 1e-9);
+});
+
+test('note names', () => {
+  assert.equal(noteName(69), 'A4');
+  assert.equal(noteName(69, 'solfege', 'az'), 'Lya');
+  assert.equal(noteName(69, 'solfege', 'en'), 'La');
+});
