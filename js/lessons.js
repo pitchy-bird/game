@@ -85,10 +85,11 @@ export const songLesson = (song) => ({ id: song.id, world: 'songs', icon: '🎼'
 
 // gap: opening height in semitones; speed: world units per second; spacing: distance between gates;
 // tolerance: how many cents off still counts as in tune.
+// settled: seconds in tune after which the bird keeps its height even when the sound stops.
 export const LEVELS = {
-  easy: { gap: 6.5, speed: 95, spacing: 340, lives: 5, tolerance: 45 },
-  medium: { gap: 4.6, speed: 125, spacing: 310, lives: 3, tolerance: 30 },
-  hard: { gap: 3.4, speed: 150, spacing: 290, lives: 3, tolerance: 20 },
+  easy: { gap: 6.5, speed: 95, spacing: 340, lives: 5, tolerance: 45, settled: 0.25 },
+  medium: { gap: 4.6, speed: 125, spacing: 310, lives: 3, tolerance: 30, settled: 0.35 },
+  hard: { gap: 3.4, speed: 150, spacing: 290, lives: 3, tolerance: 20, settled: 0.5 },
 };
 
 /** Visible pitch range for a lesson: zoom in so small ranges are easier to aim at. */
