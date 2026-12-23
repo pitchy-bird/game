@@ -1,0 +1,102 @@
+// Home screen: mascot, daily goal, flight path and tools.
+import { $, t, state, settings, local, starText, nav } from './app.js';
+import { LESSONS, WORLDS } from './lessons.js';
+import * as store from './storage.js';
+
+const CURVE = [50, 74, 62, 32, 26, 48]; // x of path stops, in percent
+const STEP = 118; // vertical distance between stops
+const COLORS = { steps: '#2f9e5e', scales: '#d95f02', songs: '#7450e0', sky: '#1c2a7a' };
+
+export function isUnlocked(i) {
+  const l = LESSONS[i];
+  if (i === 0 || settings.unlockAll || state.stars[l.id] > 0) return true;
+  if (l.id === 'free') return Object.values(state.stars).some((s) => s > 0);
+  return state.stars[LESSONS[i - 1].id] > 0;
+}
+const nextLesson = () => LESSONS.find((l, i) => isUnlocked(i) && !state.stars[l.id]) || LESSONS.find((l) => l.notes && state.stars[l.id] < 3) || LESSONS.at(-1);
+
+let tip = -1;
+export function nextTip() {
+  const tips = t('tapMe');
+  tip = (tip + 1) % tips.length;
+  $('bubble').textContent = tips[tip];
+}
+
+function greeting(today, streak) {
+  if (today >= store.DAILY_GOAL) return t('greetDone');
+  if (streak >= 2) return t('greetStreak').replace('{n}', streak);
+  return state.games ? t('greetBack') : t('greet');
+}
+
+function week(today) {
+  const weekday = (new Date(today + 'T12:00:00').getDay() + 6) % 7; // Monday first
+  $('week').replaceChildren(...t('week').map((name, i) => {
+    const li = document.createElement('li');
+    const done = (state.log[store.addDays(today, i - weekday)]?.gates || 0) > 0;
+    li.className = (i === weekday ? 'today ' : '') + (done ? 'done' : '');
+    li.innerHTML = `<small>${name}</small><span>${done ? '🔥' : ''}</span>`;
+    li.setAttribute('aria-label', `${name}: ${done ? '✓' : '–'}`);
+    return li;
+  }));
+}
+
+function world(w, current) {
+  const items = LESSONS.map((l, i) => ({ l, i })).filter(({ l }) => l.world === w.id);
+  const section = document.createElement('section');
+  section.className = 'world';
+  section.style.setProperty('--w', COLORS[w.id]);
+  const earned = items.reduce((n, { l }) => n + (state.stars[l.id] || 0), 0);
+  section.innerHTML = `<h3><span>${w.icon} ${local(w)}</span><span>⭐ ${earned}/${items.length * 3}</span></h3><div class="trail" style="height:${items.length * STEP + 26}px"></div>`;
+  const trail = section.lastChild;
+  const points = items.map((_, k) => [items.length === 1 ? 50 : CURVE[k % CURVE.length], k * STEP + 48]);
+  if (points.length > 1) {
+    const d = points.map(([x, y], k) => (k ? `C${points[k - 1][0]} ${y - STEP / 2} ${x} ${y - STEP / 2} ${x} ${y}` : `M${x} ${y}`)).join(' ');
+    trail.innerHTML = `<svg viewBox="0 0 100 ${items.length * STEP + 26}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+  items.forEach(({ l, i }, k) => {
+    const open = isUnlocked(i);
+    const b = document.createElement('button');
+    b.className = 'lesson' + (l === current ? ' current' : '') + (state.stars[l.id] === 3 ? ' gold' : '');
+    b.dataset.id = l.id;
+    b.style.left = points[k][0] + '%';
+    b.style.top = k * STEP + 'px';
+    b.disabled = !open;
+    if (!open) b.title = t('locked');
+    const stars = state.stars[l.id] || 0;
+    const sub = l.id === 'free' ? `🏅 ${state.best.free || 0}` : open ? starText(stars) : '';
+    b.setAttribute('aria-label', `${local(l)}${open ? `, ${stars}/3 ${t('stars')}` : `, ${t('locked')}`}`);
+    b.innerHTML = `<span class="dot">${open ? l.icon : '🔒'}</span><span class="name">${local(l)}</span><span class="stars">${sub}</span>`;
+    b.onclick = () => nav.start(l);
+    trail.append(b);
+  });
+  return section;
+}
+
+export function renderHome() {
+  document.documentElement.lang = settings.lang;
+  document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
+  for (const [id, key] of [['openSettings', 'settings'], ['pauseBtn', 'pauseBtn'], ['listenBtn', 'listenBtn'], ['toolBack', 'back']]) $(id).setAttribute('aria-label', t(key));
+  const today = store.dayKey();
+  const done = state.log[today]?.gates || 0;
+  const streak = store.currentStreak(state, today);
+  $('dailyBar').style.width = Math.min(100, (done / store.DAILY_GOAL) * 100) + '%';
+  $('dailyText').textContent = done >= store.DAILY_GOAL ? `🎉 ${t('goalDone')}` : `${done} / ${store.DAILY_GOAL} ${t('gates')}`;
+  $('streak').textContent = `🔥 ${streak}`;
+  $('streak').setAttribute('aria-label', `${streak} ${t('days')}`);
+  $('totalStars').textContent = `⭐ ${store.totalStars(state)}`;
+  $('bubble').textContent = greeting(done, streak);
+  week(today);
+  const current = nextLesson();
+  $('continueBtn').textContent = `${t(state.games ? 'continue' : 'start')} ${current.icon} ${local(current)}`;
+  $('continueBtn').onclick = () => nav.start(current);
+  $('lessons').replaceChildren(...WORLDS.map((w) => world(w, current)));
+  $('tools').setAttribute('aria-label', t('tools'));
+  $('tools').replaceChildren(...nav.tools.map(([id, icon, open]) => {
+    const b = document.createElement('button');
+    b.className = 'tile';
+    b.dataset.tool = id;
+    b.innerHTML = `<span>${icon}</span>${t(id)}`;
+    b.onclick = open;
+    return b;
+  }));
+}

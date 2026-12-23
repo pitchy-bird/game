@@ -9,6 +9,10 @@ export const BIRD_X = 150;
 export const BIRD_R = 18;
 export const GATE_W = 70;
 const IN_TUNE_SECONDS = 0.15; // long enough that sliding past the note does not count
+const WAIT_AT = BIRD_X + 70; // practice: a gate stops here until its note is played
+const WAIT_IN_TUNE = 0.35;
+const HELP_EVERY = 5; // seconds of waiting before the note is played again
+const GIVE_UP = 15;
 
 export class Game {
   constructor({ lesson, level = 'easy', practice = false, width = 800, random = Math.random }) {
@@ -34,7 +38,9 @@ export class Game {
     this.over = false;
     this.won = false;
     this.events = [];
-    this.spawn(Math.max(width * 0.75, BIRD_X + 320));
+    this.seconds = 0;
+    this.waiting = false;
+    this.spawn(Math.min(BIRD_X + 620, Math.max(width * 0.75, BIRD_X + 320)));
   }
 
   get total() {
@@ -51,8 +57,19 @@ export class Game {
     let note;
     if (this.lesson.notes) note = this.lesson.notes[this.spawned];
     else note = this.lesson.pool[Math.floor(this.random() * this.lesson.pool.length)];
-    this.gates.push({ x, note, y: this.yFor(note), done: false, hit: false, inTune: 0 });
+    this.gates.push({ x, note, y: this.yFor(note), done: false, hit: false, inTune: 0, waited: 0, heard: false });
     this.spawned++;
+  }
+
+  /** Distance to the next gate: longer notes leave more room, so melodies keep their rhythm. */
+  get spacing() {
+    const beats = this.lesson.beats?.[this.spawned - 1] ?? 1;
+    return this.level.spacing * Math.min(2, Math.max(1, 1 + (beats - 1) * 0.5));
+  }
+
+  /** Endless flight slowly speeds up. */
+  get speed() {
+    return this.level.speed * (this.lesson.notes ? 1 : 1 + Math.min(0.4, this.passed * 0.008));
   }
 
   /** The gate the player is currently aiming for. */
@@ -63,18 +80,33 @@ export class Game {
   /** dt in seconds, freq in Hz or -1. hold=true keeps the bird still (note being played to the child). */
   update(dt, freq, hold = false) {
     if (this.over) return;
+    this.seconds += dt;
     if (freq > 0 && !hold) this.targetY = this.yFor(freqToMidi(freq));
     else if (!hold) this.targetY += 110 * dt;
     this.targetY = Math.min(BOTTOM - BIRD_R, Math.max(TOP + BIRD_R, this.targetY));
     this.y += (this.targetY - this.y) * (1 - Math.exp(-11 * dt));
 
     const aim = this.target;
+    if (aim && freq > 0 && !hold) aim.heard = true;
     if (aim && freq > 0 && !hold && Math.abs(centsOff(freq, aim.note)) <= this.level.tolerance) aim.inTune += dt;
 
-    const dx = this.level.speed * dt;
+    let dx = this.speed * dt;
+    this.waiting = false;
+    if (this.practice && aim) {
+      if (aim.inTune >= WAIT_IN_TUNE) this.y = this.targetY = this.y + (aim.y - this.y) * (1 - Math.exp(-9 * dt)); // played: glide through
+      else if (aim.waited < GIVE_UP && aim.x - dx < WAIT_AT) {
+        this.waiting = true;
+        dx = 0;
+        if (!hold) {
+          const before = Math.floor(aim.waited / HELP_EVERY);
+          aim.waited += dt;
+          if (Math.floor(aim.waited / HELP_EVERY) > before && aim.waited < GIVE_UP) this.events.push({ type: 'help', note: aim.note });
+        }
+      }
+    }
     for (const g of this.gates) g.x -= dx;
     const last = this.gates[this.gates.length - 1];
-    if (last && last.x < this.width + GATE_W - this.level.spacing) this.spawn(last.x + this.level.spacing);
+    if (last && last.x < this.width) this.spawn(last.x + this.spacing);
 
     for (const g of this.gates) {
       if (g.done) continue;
@@ -94,14 +126,16 @@ export class Game {
       if (g.x + GATE_W < BIRD_X - BIRD_R) {
         g.done = true;
         this.passed++;
-        if (!g.hit) {
+        if (!g.hit && !g.heard) this.streak = 0; // drifted through in silence: no harm, no points
+        else if (!g.hit) {
           this.cleared++;
           this.streak++;
           this.bestStreak = Math.max(this.bestStreak, this.streak);
           const precise = g.inTune >= IN_TUNE_SECONDS;
           if (precise) this.precise++;
-          this.score += 10 + Math.min(this.streak - 1, 10) + (precise ? 5 : 0);
-          this.events.push({ type: 'pass', note: g.note, precise });
+          const points = 10 + Math.min(this.streak - 1, 10) + (precise ? 5 : 0);
+          this.score += points;
+          this.events.push({ type: 'pass', note: g.note, precise, points, streak: this.streak });
         }
         if (this.passed >= this.total) this.finish(true);
       }

@@ -1,0 +1,148 @@
+// Dialogs: tutorial, settings, awards, wardrobe and the weekly report.
+import { $, t, state, settings, persist, resetProgress, label, local, nav } from './app.js';
+import { modal, closeModal } from './ui.js';
+import { BIRD_COLORS, OUTFITS } from './rewards.js';
+import { weakLesson } from './lessons.js';
+import { setTuning } from './notes.js';
+import { forgetCalibration } from './audio.js';
+import * as store from './storage.js';
+
+const done = () => { closeModal(); nav.refresh(); };
+
+/** Checks achievements outside a round and shows a short message. */
+export function newlyAwarded() {
+  for (const a of store.awardNew(state)) toast(`${a.icon} ${t('newAward')} ${local(a)}`);
+}
+
+export function toast(text) {
+  document.querySelector('.toast')?.remove();
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.setAttribute('role', 'status');
+  el.textContent = text;
+  document.body.append(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+/* ---------- tutorial ---------- */
+
+export function openTutorial(step = 0) {
+  const pages = t('tut');
+  const finish = () => { state.tutorial = true; persist(); done(); };
+  const [title, text] = pages[step];
+  const art = ['<canvas class="mascot large" data-mood="sing"></canvas>', '<div class="updown"><canvas class="mascot" data-mood="sing"></canvas></div>', '<div class="big">⭐⭐⭐</div><canvas class="mascot" data-outfit="crown" data-color="blue"></canvas>'][step];
+  modal(`${art}<h2>${title}</h2><p>${text}</p><div class="dots">${pages.map((_, i) => `<i class="${i === step ? 'on' : ''}"></i>`).join('')}</div>`,
+    step < pages.length - 1 ? [[t('skip'), finish], [`${t('next')} →`, () => openTutorial(step + 1), true]] : [[t('start'), finish, true]],
+    step ? () => openTutorial(step - 1) : finish);
+}
+
+/* ---------- settings ---------- */
+
+export function openSettings() {
+  const yesNo = [[true, t('on')], [false, t('off')]];
+  const groups = [
+    ['language', 'lang', [['az', 'Azərbaycan'], ['en', 'English']]],
+    ['names', 'names', [['solfege', t('solfege')], ['letters', t('letters')]]],
+    ['level', 'level', [['easy', t('easy')], ['medium', t('medium')], ['hard', t('hard')]]],
+    ['mode', 'practice', [[false, t('game')], [true, t('practice')]], 'practiceWhy'],
+    ['listen', 'listen', yesNo],
+    ['hints', 'hints', yesNo],
+    ['sound', 'sound', yesNo],
+    ['tuning', 'tuning', [[440, '440'], [441, '441'], [442, '442']]],
+    ['unlockAll', 'unlockAll', yesNo],
+  ];
+  const scroll = $('sheet').querySelector('.settings') ? $('sheet').scrollTop : 0;
+  modal(`<h2>${t('settings')}</h2><div class="settings"></div><div class="actions"><button class="btn" id="recalibrate">${t('recalibrate')}</button><button class="btn danger" id="reset">${t('reset')}</button></div>`, [[t('close'), done, true]], done);
+  for (const [title, key, options, why] of groups) {
+    const wrap = document.createElement('div');
+    wrap.className = 'setting';
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', t(title));
+    wrap.innerHTML = `<b>${t(title)}</b><div class="seg"></div>${why ? `<small>${t(why)}</small>` : ''}`;
+    for (const [value, text] of options) {
+      const b = document.createElement('button');
+      b.textContent = text;
+      b.dataset.set = `${key}:${value}`;
+      b.setAttribute('aria-pressed', String(settings[key] === value));
+      b.onclick = () => {
+        settings[key] = value;
+        setTuning(settings.tuning);
+        persist();
+        nav.refresh();
+        openSettings();
+        $('sheet').querySelector(`[data-set="${key}:${value}"]`).focus({ preventScroll: true });
+      };
+      wrap.querySelector('.seg').append(b);
+    }
+    $('sheet').querySelector('.settings').append(wrap);
+  }
+  $('recalibrate').onclick = () => { forgetCalibration(); toast(t('recalibrated')); };
+  $('reset').onclick = () => modal(`<div class="big">🗑️</div><p>${t('resetSure')}</p>`,
+    [[t('resetYes'), () => { resetProgress(); done(); }], [t('cancel'), openSettings, true]], openSettings);
+  $('sheet').scrollTop = scroll;
+}
+
+/* ---------- awards ---------- */
+
+export function openAwards() {
+  const items = store.ACHIEVEMENTS.map((a) => {
+    const got = state.achievements.includes(a.id);
+    return `<li class="${got ? '' : 'locked'}"><span>${a.icon} ${local(a)}</span><span>${got ? '✅' : '🔒'}</span></li>`;
+  }).join('');
+  modal(`<h2>${t('awards')}</h2><p>${state.achievements.length} / ${store.ACHIEVEMENTS.length}</p><ul class="list">${items}</ul>`, [[t('close'), closeModal, true]]);
+}
+
+/* ---------- tricky notes ---------- */
+
+export function openTricky() {
+  const weak = store.weakNotes(state, 4);
+  if (!weak.length) return modal(`<div class="big">🎯</div><h2>${t('tricky')}</h2><p>${t('noStats')}</p>`, [[t('close'), closeModal, true]]);
+  modal(`<div class="big">🎯</div><h2>${t('tricky')}</h2><p>${t('trickyWhy')}</p><p class="notes-row">${weak.map((w) => `<b>${label(w.midi)}</b>`).join('')}</p>`,
+    [[t('close'), closeModal], [t('go'), () => nav.start(weakLesson(weak.map((w) => w.midi))), true]]);
+}
+
+/* ---------- wardrobe ---------- */
+
+export function openWardrobe() {
+  const stars = store.totalStars(state);
+  const scroll = $('sheet').querySelector('.wear') ? $('sheet').scrollTop : 0;
+  const group = (title, key, items) => `<h3>${t(title)}</h3><div class="wear">${items.map((r) => {
+    const open = stars >= r.stars;
+    const look = key === 'color' ? `data-color="${r.id}" data-outfit="none"` : `data-outfit="${r.id}"`;
+    return `<button data-wear="${key}:${r.id}" aria-pressed="${state.look[key] === r.id}" ${open ? '' : 'disabled'}><canvas class="mascot" ${look}></canvas><b>${local(r)}</b>${open ? '' : `<small>🔒 ${t('need').replace('{n}', r.stars)}</small>`}</button>`;
+  }).join('')}</div>`;
+  modal(`<h2>${t('wardrobe')}</h2><canvas class="mascot large" data-mood="sing"></canvas><p>⭐ ${stars} · ${t('wardrobeHow')}</p>${group('colors', 'color', BIRD_COLORS)}${group('outfits', 'outfit', OUTFITS)}`, [[t('close'), done, true]], done);
+  $('sheet').querySelectorAll('[data-wear]').forEach((b) => {
+    b.onclick = () => {
+      const [key, id] = b.dataset.wear.split(':');
+      state.look[key] = id;
+      persist();
+      openWardrobe();
+      $('sheet').querySelector(`[data-wear="${key}:${id}"]`).focus({ preventScroll: true });
+    };
+  });
+  $('sheet').scrollTop = scroll;
+}
+
+/* ---------- weekly report ---------- */
+
+export function openReport() {
+  const today = store.dayKey();
+  const w = store.weekSummary(state, today);
+  const before = store.weekSummary(state, store.addDays(today, -7));
+  const minutes = (s) => (s > 0 && s < 60 ? '<1' : String(Math.round(s / 60)));
+  const most = Math.max(60, ...w.days.map((d) => d.seconds));
+  const names = t('week');
+  const bars = w.days.map((d) => {
+    const name = names[(new Date(d.key + 'T12:00:00').getDay() + 6) % 7];
+    return `<li><span class="value">${d.seconds > 0 ? minutes(d.seconds) : ''}</span><i style="--h:${d.seconds / most}"></i><small>${name}</small></li>`;
+  }).join('');
+  const weak = store.weakNotes(state, 5).map((n) => `<li><span>🎯 ${label(n.midi)}</span><span>${Math.round((1 - n.rate) * 100)}% ${t('accuracy')}</span></li>`).join('');
+  const tile = (value, name) => `<div><dt>${name}</dt><dd>${value}</dd></div>`;
+  const body = w.seconds || w.gates
+    ? `<h3>${t('thisWeek')}</h3><dl class="tiles">${tile(minutes(w.seconds), t('minutes'))}${tile(`${w.active}/7`, t('active'))}${tile(w.tries ? Math.round((w.precise / w.tries) * 100) + '%' : '–', t('accuracy'))}</dl>
+      <h3>${t('perDay')}</h3><ol class="bars">${bars}</ol>
+      ${before.seconds ? `<p>${t('lastWeek')}: ${minutes(before.seconds)} ${t('minutes')}, ${before.active}/7 ${t('active')}</p>` : ''}`
+    : `<p>${t('reportEmpty')}</p>`;
+  modal(`<h2>${t('report')}</h2><p class="note">🔒 ${t('reportFor')}</p>${body}${weak ? `<h3>${t('tricky')}</h3><ul class="list">${weak}</ul>` : ''}`, [[t('close'), closeModal, true]]);
+}

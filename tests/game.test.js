@@ -1,9 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { STRINGS } from '../js/i18n.js';
 import { Game, TOP, BOTTOM, BIRD_R } from '../js/game.js';
-import { LESSONS, LEVELS, rangeFor } from '../js/lessons.js';
+import { LESSONS, LEVELS, WORLDS, rangeFor, weakLesson } from '../js/lessons.js';
 import { midiToFreq } from '../js/notes.js';
-import { load, save, recordGame, recordNote, weakNotes, defaults } from '../js/storage.js';
+import { load, save, recordGame, recordNote, recordPractice, weakNotes, defaults, currentStreak, totalStars, weekSummary, awardNew } from '../js/storage.js';
+import { newRewards } from '../js/rewards.js';
 
 const DT = 1 / 60;
 /** Plays a perfect (or silent) round. */
@@ -33,11 +36,43 @@ test('silence loses all lives and earns no stars', () => {
   assert.equal(g.stars, 0);
 });
 
-test('practice mode never ends in a loss and gives no stars', () => {
-  const g = play(new Game({ lesson: LESSONS[0], practice: true }), false);
-  assert.ok(g.over && g.won);
+test('practice waits for the note, helps, and never costs a heart', () => {
+  const g = new Game({ lesson: LESSONS[0], practice: true });
+  const first = g.target;
+  for (let i = 0; i < 12 / DT; i++) g.update(DT, -1);
+  assert.equal(g.target, first);
+  assert.ok(g.waiting && g.events.some((e) => e.type === 'help'));
+  play(g);
+  assert.ok(g.won);
+  assert.equal(g.cleared, g.total);
   assert.equal(g.lives, LEVELS.easy.lives);
   assert.equal(g.stars, 0);
+});
+
+test('practice lets a stuck child through in the end', () => {
+  const g = play(new Game({ lesson: LESSONS[0], practice: true }), false, 400);
+  assert.ok(g.over && g.won);
+  assert.equal(g.precise, 0);
+});
+
+test('longer notes leave more room before the next gate', () => {
+  const g = new Game({ lesson: LESSONS.find((l) => l.id === 'twinkle'), width: 4000 });
+  for (let i = 0; i < 60; i++) g.update(DT, -1);
+  const gap = (i) => Math.round(g.gates[i + 1].x - g.gates[i].x);
+  assert.equal(gap(0), LEVELS.easy.spacing);
+  assert.equal(gap(6), LEVELS.easy.spacing * 1.5);
+});
+
+test('lessons are well formed', () => {
+  assert.equal(new Set(LESSONS.map((l) => l.id)).size, LESSONS.length);
+  for (const l of LESSONS) {
+    assert.ok(WORLDS.some((w) => w.id === l.world), l.id);
+    if (l.notes) assert.ok(l.beats.length === l.notes.length && l.beats.every((b) => b > 0), l.id);
+  }
+  const w = weakLesson([62, 64]);
+  assert.equal(w.notes.length, 12);
+  assert.ok(play(new Game({ lesson: w })).won);
+  assert.ok(play(new Game({ lesson: weakLesson([66]) })).won);
 });
 
 test('endless mode keeps spawning', () => {
@@ -70,19 +105,58 @@ test('progress is saved, day streak counts, corrupted data is ignored', () => {
   assert.ok(fresh.some((a) => a.id === 'first') && fresh.some((a) => a.id === 'stars3'));
   recordGame(s, g, '2027-01-02');
   assert.equal(s.days.streak, 2);
-  assert.equal(s.days.today, g.cleared);
+  assert.equal(s.log['2027-01-02'].gates, g.cleared);
+  assert.equal(currentStreak(s, '2027-01-03'), 2);
+  assert.equal(currentStreak(s, '2027-01-04'), 0);
   recordGame(s, g, '2027-01-05');
   assert.equal(s.days.streak, 1);
   save(storage, s);
   assert.equal(load(storage).games, 3);
-  mem.set('pitchybird.v1', '{oops');
-  assert.deepEqual(load(storage), defaults());
+  for (const bad of ['{oops', '[]', '7', 'null']) {
+    mem.set('pitchybird.v1', bad);
+    assert.deepEqual(load(storage), defaults());
+  }
+  mem.set('pitchybird.v1', JSON.stringify({ games: 'x', stars: [], log: 3, settings: { level: 'insane', lang: 'en' }, look: { color: '?' } }));
+  const repaired = load(storage);
+  assert.deepEqual([repaired.games, repaired.settings.level, repaired.settings.lang, repaired.look.color], [0, 'easy', 'en', 'yellow']);
+  assert.deepEqual(repaired.stars, {});
 });
 
-test('weak notes are ranked by miss rate', () => {
+test('a round without a single gate does not count as a day of practice', () => {
+  const s = defaults();
+  recordGame(s, play(new Game({ lesson: LESSONS[0] }), false), '2027-01-01');
+  assert.equal(s.days.streak, 0);
+});
+
+test('weekly summary covers seven days across a month border; old days are dropped', () => {
+  const s = defaults();
+  recordPractice(s, { gates: 5, precise: 4, seconds: 60 }, '2026-12-20');
+  recordPractice(s, { gates: 10, precise: 5, seconds: 90, tries: 12 }, '2026-12-28');
+  recordPractice(s, { gates: 1, precise: 1, seconds: 30 }, '2027-01-02');
+  const w = weekSummary(s, '2027-01-02');
+  assert.deepEqual([w.gates, w.precise, w.seconds, w.tries, w.active, w.days.length], [11, 6, 120, 13, 2, 7]);
+  assert.equal(w.days[0].key, '2026-12-27');
+  recordPractice(s, { gates: 1 }, '2027-03-15');
+  assert.deepEqual(Object.keys(s.log), ['2027-03-15']);
+});
+
+test('weak notes follow the latest tries, so practice clears them', () => {
   const s = defaults();
   recordNote(s, 69, true); recordNote(s, 69, false); recordNote(s, 62, false); recordNote(s, 64, true);
   assert.deepEqual(weakNotes(s).map((w) => w.midi), [62, 69]);
+  for (let i = 0; i < 10; i++) recordNote(s, 62, true);
+  assert.deepEqual(weakNotes(s).map((w) => w.midi), [69]);
+});
+
+test('extra lessons give no stars; rewards unlock once', () => {
+  const s = defaults();
+  recordGame(s, play(new Game({ lesson: weakLesson([62]) })), '2027-01-01');
+  assert.equal(totalStars(s), 0);
+  recordGame(s, play(new Game({ lesson: LESSONS[0] })), '2027-01-01');
+  assert.equal(totalStars(s), 3);
+  assert.deepEqual(newRewards(0, 3).map((r) => r.id), ['party']);
+  assert.deepEqual(newRewards(3, 3), []);
+  assert.deepEqual(awardNew(s), []);
 });
 
 test('playing a neighbouring or out-of-tune note never earns 3 stars', () => {
@@ -93,4 +167,16 @@ test('playing a neighbouring or out-of-tune note never earns 3 stars', () => {
       assert.ok(g.stars < 3, `${level} ${off}`);
       assert.ok(g.precise <= 1, `${level} ${off}: ${g.precise}`);
     }
+});
+
+test('the offline list names every app file', () => {
+  const sw = readFileSync('sw.js', 'utf8');
+  for (const dir of ['js', 'css', 'fonts'])
+    for (const file of readdirSync(dir)) if (!file.endsWith('.txt')) assert.ok(sw.includes(`'${dir}/${file}'`), `${dir}/${file}`);
+  assert.ok(sw.includes(`pitchybird-${JSON.parse(readFileSync('package.json', 'utf8')).version}'`));
+});
+
+test('both languages have the same texts', () => {
+  assert.deepEqual(Object.keys(STRINGS.az).sort(), Object.keys(STRINGS.en).sort());
+  for (const [key, value] of Object.entries(STRINGS.az)) if (Array.isArray(value)) assert.equal(value.length, STRINGS.en[key].length, key);
 });

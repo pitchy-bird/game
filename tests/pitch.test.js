@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { detectPitch, PitchTracker, gateFromNoise } from '../js/pitch.js';
-import { parseNote, midiToFreq, noteName, centsOff } from '../js/notes.js';
+import { parseNote, midiToFreq, noteName, centsOff, fingering, staffPosition, setTuning } from '../js/notes.js';
 
 const SR = 48000;
 // Violin-like: strong upper harmonics, which is what causes octave errors.
@@ -73,4 +73,24 @@ test('one detection is fast enough for 60 fps', () => {
   const start = performance.now();
   for (let i = 0; i < 50; i++) detectPitch(buf, SR);
   assert.ok((performance.now() - start) / 50 < 8);
+});
+
+test('first-position fingering and staff position', () => {
+  const f = (n) => { const { string, finger, place } = fingering(parseNote(n)); return [noteName(string), finger, place].join(' ').trim(); };
+  assert.equal(f('D4'), 'D4 0');
+  assert.equal(f('E4'), 'D4 1');
+  assert.equal(f('F#4'), 'D4 2');
+  assert.equal(f('C5'), 'A4 2 low');
+  assert.equal(f('G#4'), 'D4 3 high');
+  assert.equal(f('A4'), 'A4 0');
+  assert.equal(f('B5'), 'E5 4');
+  assert.deepEqual(['E4', 'G4', 'F#5', 'D4', 'G3', 'C5'].map((n) => staffPosition(parseNote(n)).step), [0, 2, 8, -1, -5, 5]);
+  assert.equal(staffPosition(parseNote('F#5')).sharp, true);
+});
+
+test('concert pitch can be changed', () => {
+  setTuning(442);
+  assert.equal(midiToFreq(69), 442);
+  setTuning(440);
+  assert.equal(midiToFreq(69), 440);
 });
