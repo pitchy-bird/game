@@ -53,6 +53,13 @@ jobs:
           name: pitchy-bird-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: The signing steps in docs/RELEASE.md work (throwaway key)
+        run: |
+          cp android/app/build/outputs/bundle/release/app-release.aab /tmp/try.aab
+          keytool -genkey -keystore /tmp/try.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000 -storepass throwaway -dname CN=test
+          jarsigner -keystore /tmp/try.jks -storepass throwaway /tmp/try.aab upload
+          jarsigner -verify /tmp/try.aab | tee /tmp/verify.txt
+          grep -q 'jar verified' /tmp/verify.txt
       - uses: actions/upload-artifact@v4
         with:
           name: pitchy-bird-release-unsigned
