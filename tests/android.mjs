@@ -44,6 +44,15 @@ async function shot(name) {
   for (const line of png.toString('base64').match(/.{1,3000}/g)) console.log(`shot:${name}:${line}`);
 }
 const foreground = async () => (await sh('dumpsys activity activities')).split('\n').find((l) => /ResumedActivity/.test(l)) || '';
+/** Waits until another app is in front; slow emulators need many seconds for that. */
+async function away() {
+  for (let i = 0; i < 40; i++) {
+    const front = await foreground();
+    if (front && !front.includes(PKG)) return new Promise((r) => setTimeout(r, 3000));
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error('the app is still in front: ' + await foreground());
+}
 
 let step = 'start';
 try {
@@ -101,10 +110,12 @@ try {
   await page.waitForSelector('#sheet', { state: 'visible' });
   assert.match(await foreground(), new RegExp(PKG));
   await primary();
+  await page.evaluate(() => { window.__seen = []; document.addEventListener('visibilitychange', () => window.__seen.push(document.visibilityState)); });
   await sh('input keyevent KEYCODE_HOME');
-  await new Promise((r) => setTimeout(r, 1500));
+  await away();
   await sh(`am start -W -n ${PKG}/.MainActivity`);
-  await page.waitForFunction(() => !document.hidden);
+  await page.waitForFunction(() => !document.hidden && window.__seen.length > 1, null, { polling: 500 });
+  note(`visibility: ${await page.evaluate(() => window.__seen.join())}`);
   assert.equal(await visible('#modal'), true);
   await page.locator('#sheet .actions button').first().click();
   await page.waitForSelector('#home', { state: 'visible' });
@@ -112,8 +123,7 @@ try {
   step = 'back on the home screen leaves the app';
   await page.waitForTimeout(500);
   await sh('input keyevent KEYCODE_BACK');
-  await new Promise((r) => setTimeout(r, 1500));
-  assert.doesNotMatch(await foreground(), new RegExp(PKG));
+  await away();
   assert.deepEqual(errors, []);
   note('ANDROID OK');
 
