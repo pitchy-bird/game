@@ -9,10 +9,12 @@ import * as audio from './audio.js';
 
 const LENGTHS = [[0.5, '½'], [1, '1'], [2, '2'], [4, '4']];
 
+let draft = { items: [], name: '' }; // an unsaved new song survives a tap on "back"
+
 /** Opens the editor for a new song, or for a saved one. */
 export function openComposer(song = null) {
   if (!song && state.songs.length >= SONGS_MAX) return toast(t('songsFull'));
-  let items = song ? song.notes.map((n, i) => [n, song.beats[i]]) : [];
+  let items = song ? song.notes.map((n, i) => [n, song.beats[i]]) : draft.items;
   let length = 1;
 
   const board = STRINGS_MIDI.map((open) => `<div class="string-row">${Array.from({ length: 7 }, (_, i) => `<button data-midi="${open + i}" class="${i ? '' : 'open'}">${label(open + i)}</button>`).join('')}</div>`).join('');
@@ -24,8 +26,10 @@ export function openComposer(song = null) {
     <p class="note">${t('composerHow')}</p>
     <button class="btn primary wide" id="songSave">${t('save')}</button>
     <label class="setting"><b>${t('songCode')}</b><input id="songCode" class="field" autocomplete="off" autocapitalize="off" spellcheck="false"><small>${t('songCodeWhy')}</small></label>
-    ${song ? `<button class="btn danger wide" id="songDelete">${t('songDelete')}</button>` : ''}`);
-  $('songName').value = song?.name || '';
+    ${song ? `<button class="btn danger wide" id="songDelete">${t('songDelete')}</button>` : ''}`, {
+    onLeave() { if (!song) draft = { items, name: $('songName').value }; },
+  });
+  $('songName').value = song ? song.name : draft.name;
 
   const paint = () => {
     $('songNotes').innerHTML = items.map(([n, b], i) => `<button data-index="${i}" style="flex-grow:${b}" aria-label="${label(n)}, ${t('remove')}">${label(n)}${b === 1 ? '' : `<small>${LENGTHS.find(([v]) => v === b)?.[1] ?? b}</small>`}</button>`).join('') || `<span class="note">${t('songEmpty')}</span>`;
@@ -65,6 +69,7 @@ export function openComposer(song = null) {
     else state.songs.push(saved);
     persist();
     nav.home();
+    if (!song) draft = { items: [], name: '' };
     toast(`🎼 ${saved.name}: ${t('saved')}`);
   };
   if (song) $('songDelete').onclick = () => modal(`<p>${t('songDeleteSure')}</p>`, [
