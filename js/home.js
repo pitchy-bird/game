@@ -14,7 +14,7 @@ export function isUnlocked(l) {
   if (l.id === 'free') return Object.values(state.stars).some((s) => s > 0);
   return state.stars[before.id] > 0;
 }
-const nextLesson = () => LESSONS.find((l) => isUnlocked(l) && !state.stars[l.id]) || LESSONS.find((l) => l.notes && state.stars[l.id] < 3) || LESSONS[LESSONS.length - 1];
+export const nextLesson = () => LESSONS.find((l) => isUnlocked(l) && !state.stars[l.id]) || LESSONS.find((l) => l.notes && state.stars[l.id] < 3) || LESSONS[LESSONS.length - 1];
 
 let tip = -1;
 export function nextTip() {

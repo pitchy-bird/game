@@ -6,6 +6,7 @@ import { midiToFreq, centsOff, freqToMidi } from './notes.js';
 import { VERSION, $, t, state, settings, persist, label, local, starText, fingerText, setTarget, nav, leanText } from './app.js';
 import { modal, closeModal, show, screen, confetti } from './ui.js';
 import { withMic } from './mic.js';
+import { isUnlocked, nextLesson } from './home.js';
 import { newRewards } from './rewards.js';
 import { staffSvg, boardSvg } from './staff.js';
 import * as store from './storage.js';
@@ -262,7 +263,8 @@ function finish() {
   if (g.stars === 3 || gifts.length || goal || wholePlan) confetti();
   const mistuned = settings.anyOctave ? 0 : g.mistuned; // a singer has no strings to tune
   const weak = store.weakNotes(state).map((w) => `<li><b>${label(w.midi)}</b> ${leanText(w.off)}</li>`).join('');
-  const next = lesson.extra || !lesson.notes || !g.stars ? null : LESSONS[LESSONS.indexOf(lesson) + 1];
+  const following = LESSONS[LESSONS.indexOf(lesson) + 1];
+  const next = lesson.extra || !lesson.notes || !g.stars ? null : isUnlocked(following) ? following : nextLesson();
   const actions = [[t('menu'), nav.home]];
   if (!good || (!g.practice && lesson.notes && !g.stars)) actions.push([t('startPractice'), () => { settings.practice = true; persist(); begin(); }]);
   const forStars = g.practice && lesson.notes && !lesson.extra; // practice gives none: lead back to the game
