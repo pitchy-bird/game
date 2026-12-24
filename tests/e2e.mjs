@@ -325,11 +325,18 @@ const scenarios = {
 };
 
 try {
-  const outcomes = await Promise.allSettled(Object.entries(scenarios).map(async ([name, run]) => {
-    try { await run(); console.log('ok  ', name); } catch (e) { console.log('FAIL', name, '\n', e.stack, '\nscreens:', await app.state()); throw e; }
-  }));
+  // Playing needs steady frames: on the slower WebKit only a few scenarios run at the same time.
+  const queue = Object.entries(scenarios);
+  let failed = false;
+  const worker = async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const [name, run] = next;
+      try { await run(); console.log('ok  ', name); } catch (e) { failed = true; console.log('FAIL', name, '\n', e.stack, '\nscreens:', await app.state()); }
+    }
+  };
+  await Promise.all(Array.from({ length: engine === 'webkit' ? 4 : queue.length }, worker));
   assert.deepEqual(app.errors, []);
-  if (outcomes.some((o) => o.status === 'rejected')) process.exitCode = 1;
+  if (failed) process.exitCode = 1;
   else console.log('E2E OK');
 } finally {
   await app.close();
