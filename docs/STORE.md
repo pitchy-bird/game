@@ -34,7 +34,7 @@ HƏVƏS
 • Quş üçün rənglər və geyimlər: hamısı məşqlə açılır, satılmır
 
 VALİDEYN VƏ MÜƏLLİM ÜÇÜN
-• Həftəlik hesabat
+• Həftəlik hesabat: bir düymə ilə kopyalayıb müəllimə göndərmək olar
 • Bir cihazda bir neçə uşaq, hərənin öz nəticələri
 • Azərbaycan və ingilis dilləri, Do Re Mi və ya C D E
 
@@ -74,7 +74,7 @@ FUN
 • Colours and outfits for the bird: earned by practice, never sold
 
 FOR PARENTS AND TEACHERS
-• Weekly report
+• Weekly report, ready to copy for the teacher
 • Several children on one device, each with their own progress
 • English and Azerbaijani, C D E or Do Re Mi
 

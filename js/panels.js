@@ -112,6 +112,16 @@ async function copy(field) {
   toast(t('copied'));
 }
 
+async function copyText(text) {
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.readOnly = true;
+  field.className = 'unseen';
+  $('sheet').append(field);
+  await copy(field);
+  field.remove();
+}
+
 /* ---------- test report for the developer ---------- */
 
 export function openTestReport() {
@@ -195,5 +205,24 @@ export function openReport() {
       <h3>${t('perDay')}</h3><ol class="bars">${bars}</ol>
       ${before.seconds ? `<p>${t('lastWeek')}: ${minutes(before.seconds)} ${t('minutes')}, ${before.active}/7 ${t('active')}</p>` : ''}`
     : `<p>${t('reportEmpty')}</p>`;
-  modal(`<h2>${t('report')}</h2><p class="note">🔒 ${t('reportFor')}</p>${body}${weak ? `<h3>${t('tricky')}</h3><ul class="list">${weak}</ul>` : ''}`, [[t('close'), closeModal, true]]);
+  modal(`<h2>${t('report')}</h2><p class="note">🔒 ${t('reportFor')}</p>${body}${weak ? `<h3>${t('tricky')}</h3><ul class="list">${weak}</ul>` : ''}
+    ${w.seconds || w.gates ? `<button class="btn" id="copyWeek">📋 ${t('reportCopy')}</button>` : ''}`, [[t('close'), closeModal, true]]);
+  if (!$('copyWeek')) return;
+  $('copyWeek').onclick = async () => {
+    await copyText(weekText(w, today));
+    $('copyWeek')?.focus();
+  };
+}
+
+/** The week in a few plain lines, to send to the teacher. */
+function weekText(w, today) {
+  const minutes = (s) => (s > 0 && s < 60 ? '<1' : String(Math.round(s / 60)));
+  const weak = store.weakNotes(state, 5).map((n) => `${label(n.midi)} (${leanText(n.off)})`.replace(' ()', '')).join(', ');
+  return [
+    `🎻 Pitchy Bird: ${[playerName(), `${w.days[0].key} – ${today}`].filter(Boolean).join(', ')}`,
+    `${minutes(w.seconds)} ${t('minutes')}, ${w.active}/7 ${t('active')}, ${w.gates} ${t('gatesDone')}`,
+    w.tries ? `${t('accuracy')}: ${Math.round((w.precise / w.tries) * 100)}%` : '',
+    `⭐ ${store.totalStars(state)}`,
+    weak ? `${t('tricky')}: ${weak}` : '',
+  ].filter(Boolean).join('\n');
 }

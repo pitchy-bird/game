@@ -13,7 +13,7 @@ A violin intonation game for young beginners: play or sing a note and the bird f
 - Tools: violin tuner, long-note balloon, ear and note-reading quizzes, metronome, a lesson built from tricky notes
 - A composer for the child's own songs, playable like any lesson
 - Player profiles for siblings or pupils, and a code that moves progress to another device
-- Stars, a medal per difficulty level, daily goal, day streak, awards, bird outfits, weekly report for parents
+- Stars, a medal per difficulty level, daily goal, day streak, awards, bird outfits, weekly report for parents to copy for the teacher; three daily practice steps and a reminder to rest
 - Azerbaijani and English; Do Re Mi or C D E; A = 440, 441 or 442 Hz
 - Installable web app that works offline; Android build through Capacitor (Android 7+; browsers and WebViews from 2020)
 

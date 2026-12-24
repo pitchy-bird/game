@@ -165,6 +165,11 @@ export function recordGame(state, game, today = dayKey()) {
   return awardNew(state);
 }
 
+const REST_AFTER = 20 * 60;
+/** Small hands need a break: true when today's practice has just passed another 20 minutes. */
+export const restDue = (before, now) => Math.floor(now / REST_AFTER) > Math.floor(before / REST_AFTER);
+export const secondsToday = (state, today = dayKey()) => state.log[today]?.seconds || 0;
+
 /** Notes missed most in the latest tries, worst first. */
 export function weakNotes(state, limit = 3) {
   return Object.entries(state.notes)
