@@ -10,7 +10,7 @@ A violin intonation game for young beginners: play or sing a note and the bird f
 - 38 lessons: open strings, finger exercises, scales, songs and short classical pieces that keep their rhythm; and an endless flight
 - Practice mode in which the gate waits for the note, heard short, long or non-stop until the gate is passed; every note is shown on the fingerboard or the staff, with its string and finger
 - Advice after each round: which notes are flat or sharp, and a hint when the whole violin is out of tune
-- Tools: violin tuner, long-note balloon, ear and note-reading quizzes, metronome, a lesson built from tricky notes
+- Tools: violin tuner, long-note balloon, ear and note-reading quizzes, playing notes from the staff, metronome, a lesson built from tricky notes
 - A composer for the child's own songs, playable like any lesson
 - Player profiles for siblings or pupils, and a code that moves progress to another device
 - Stars, a medal per difficulty level, daily goal, day streak, awards, bird outfits, weekly report for parents to copy for the teacher; three daily practice steps and a reminder to rest

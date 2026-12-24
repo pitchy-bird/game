@@ -26,7 +26,7 @@ TƏLƏSMƏDƏN MƏŞQ
 ALƏTLƏR
 • Skripka kökləyicisi
 • Metronom
-• Uzun nota məşqi, qulaq və not oxuma oyunları
+• Uzun nota məşqi, qulaq oyunu, not oxuma və notdan çalma
 • Öz mahnını yaz və onunla uç
 
 HƏVƏS
@@ -66,7 +66,7 @@ PRACTICE WITHOUT HURRY
 TOOLS
 • Violin tuner
 • Metronome
-• Long-note exercise, ear and note-reading quizzes
+• Long-note exercise, ear game, note reading and playing from the staff
 • Write your own song and fly through it
 
 FUN
