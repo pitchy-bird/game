@@ -126,7 +126,7 @@ const scenarios = {
 
   async 'tuner, long note, quiz'() {
     const { context, page } = await app.open(PHONE);
-    await page.click('[data-tool="tuner"]');
+    await page.click('.next-step'); // the first step of the daily practice is tuning
     await primary(page);
     await page.waitForSelector('#dial');
     // Android reports the background directly: the microphone must close, then come back.
@@ -153,6 +153,7 @@ const scenarios = {
     await shot(page, 'hold');
     assert.ok((await saved(page)).hold[62] >= 4);
     await page.click('#toolBack');
+    assert.equal(await page.locator('#plan .done').count(), 2); // only the lesson is left
 
     await page.click('[data-tool="metronome"]');
     await page.click('#bpmUp');

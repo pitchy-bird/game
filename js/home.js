@@ -31,6 +31,22 @@ function greeting(today, streak) {
   return state.games ? (name ? t('greetNameBack').replace('{n}', name) : t('greetBack')) : t('greet');
 }
 
+const PLAN_ICONS = { tuner: '🎻', hold: '🎈', lesson: '🎵' };
+/** Three steps of a good practice; each leads to its screen. */
+function plan(today, lesson) {
+  const done = store.planDone(state, today);
+  const next = store.PLAN.find((step) => !done.includes(step));
+  $('plan').setAttribute('aria-label', t('plan'));
+  $('plan').replaceChildren(...store.PLAN.map((step) => {
+    const b = document.createElement('button');
+    b.className = (done.includes(step) ? 'done' : '') + (step === next ? 'next-step' : '');
+    b.dataset.step = step;
+    b.innerHTML = `<span>${done.includes(step) ? '✅' : PLAN_ICONS[step]}</span>${t('planSteps')[step]}`;
+    b.onclick = step === 'lesson' ? lesson : nav[step];
+    return b;
+  }));
+}
+
 function week(today) {
   const weekday = (new Date(today + 'T12:00:00').getDay() + 6) % 7; // Monday first
   $('week').replaceChildren(...t('week').map((name, i) => {
@@ -111,6 +127,7 @@ export function renderHome() {
   $('totalStars').textContent = `⭐ ${store.totalStars(state)}`;
   $('bubble').textContent = greeting(done, streak);
   week(today);
+  plan(today, () => nav.start(nextLesson()));
   const current = nextLesson();
   $('continueBtn').textContent = `${t(state.games ? 'continue' : 'start')} ${current.icon} ${local(current)}`;
   $('continueBtn').onclick = () => nav.start(current);

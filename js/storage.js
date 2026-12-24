@@ -16,6 +16,7 @@ export const ACHIEVEMENTS = [
   { id: 'melody', icon: '🎵', az: 'İlk mahnı', en: 'First song', test: (s) => songs.some((l) => s.stars[l.id] > 0) },
   { id: 'hold', icon: '🎈', az: '5 saniyəlik uzun nota', en: '5-second long note', test: (s) => Object.values(s.hold).some((v) => v >= 5) },
   { id: 'ear', icon: '👂', az: 'İti qulaq: səhvsiz oyun', en: 'Sharp ears: a perfect quiz', test: (s) => s.quiz.perfect >= 1 },
+  { id: 'plan', icon: '🧩', az: 'Tam məşq: üç addım bir gündə', en: 'Full practice: three steps in a day', test: (s) => s.plan.full >= 1 },
   { id: 'gates100', icon: '💯', az: '100 keçid', en: '100 gates', test: (s) => s.cleared >= 100 },
   { id: 'days3', icon: '📅', az: '3 gün ardıcıl', en: '3 days in a row', test: (s) => s.days.streak >= 3 },
   { id: 'days7', icon: '🏆', az: '7 gün ardıcıl', en: '7 days in a row', test: (s) => s.days.streak >= 7 },
@@ -34,6 +35,7 @@ export function defaults(lang = 'az') {
     stars: {}, medals: {}, best: {}, notes: {}, hold: {}, quiz: { perfect: 0 },
     days: { last: '', streak: 0 },
     log: {}, // day → { gates, precise, seconds, tries }
+    plan: { day: '', done: [], full: 0 }, // today's three steps, and on how many days all were done
     achievements: [],
     songs: [], // the player's own songs: { id, name, notes, beats }
   };
@@ -83,6 +85,7 @@ export function load(storage, lang, key = KEY) {
   base.log = cleanMap(base.log, DAY, (v) => ({ gates: whole(v?.gates), precise: whole(v?.precise), seconds: count(v?.seconds, 86400), tries: whole(v?.tries ?? v?.gates) }));
   base.quiz = { perfect: whole(base.quiz.perfect) };
   base.days = DAY.test(base.days.last) ? { last: base.days.last, streak: whole(base.days.streak) } : clean.days;
+  base.plan = { day: DAY.test(base.plan.day) ? base.plan.day : '', done: PLAN.filter((p) => [].concat(base.plan.done).includes(p)), full: whole(base.plan.full) };
   base.achievements = base.achievements.filter((a) => typeof a === 'string');
   const { metronome: m } = base;
   if (!(m.bpm >= 40 && m.bpm <= 208) || ![2, 3, 4].includes(m.beats)) base.metronome = clean.metronome;
@@ -120,6 +123,19 @@ export function recordPractice(state, { gates = 0, precise = 0, seconds = 0, tri
 
 /** The streak still alive today: it is lost once a whole day is skipped. */
 export const currentStreak = (state, today = dayKey()) => (state.days.last >= addDays(today, -1) ? state.days.streak : 0);
+
+/** A good practice in three short steps. */
+export const PLAN = ['tuner', 'hold', 'lesson'];
+export const planDone = (state, today = dayKey()) => (state.plan.day === today ? state.plan.done : []);
+/** Ticks off a step of today's practice; true when it was the last one. */
+export function planStep(state, step, today = dayKey()) {
+  const done = planDone(state, today);
+  if (done.includes(step)) return false;
+  state.plan = { ...state.plan, day: today, done: [...done, step] };
+  if (state.plan.done.length < PLAN.length) return false;
+  state.plan.full++;
+  return true;
+}
 
 export const goalReached = (state, today = dayKey()) => (state.log[today]?.gates || 0) >= DAILY_GOAL;
 

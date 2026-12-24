@@ -1,7 +1,7 @@
 // Dialogs: tutorial, settings, awards, wardrobe and the weekly report.
 import { VERSION, $, t, state, settings, persist, resetProgress, label, local, nav, profiles, playerName, switchProfile, addProfile, renameProfile, deleteProfile, starsOf, restore, leanText } from './app.js';
 import { exportCode, PROFILES_MAX } from './profiles.js';
-import { modal, closeModal, toast } from './ui.js';
+import { modal, closeModal, toast, confetti } from './ui.js';
 import { BIRD_COLORS, OUTFITS } from './rewards.js';
 import { weakLesson, cleanName } from './lessons.js';
 import { setTuning } from './notes.js';
@@ -14,6 +14,13 @@ const done = () => { closeModal(); nav.refresh(); };
 /** Checks achievements outside a round and shows a short message. */
 export function newlyAwarded() {
   for (const a of store.awardNew(state)) toast(`${a.icon} ${t('newAward')} ${local(a)}`);
+}
+
+/** Ticks off a step of today's practice and cheers after the last one. */
+export function stepDone(step) {
+  if (!store.planStep(state, step)) return;
+  confetti();
+  toast(`🧩 ${t('planDone')}`);
 }
 
 /* ---------- tutorial ---------- */
