@@ -9,6 +9,7 @@ const log = Object.fromEntries([[-9, 500], [-6, 380], [-5, 610], [-3, 540], [-2,
 const progress = (lang) => ({
   settings: { lang, names: lang === 'az' ? 'solfege' : 'letters' }, look: { color: 'blue', outfit: 'party' }, medals: { open: 3, dlow: 2, alow: 1 },
   songs: [{ id: 'my-1', name: lang === 'az' ? 'Mənim mahnım' : 'My song', notes: [62, 64, 66, 69, 66, 64, 62, 62], beats: [1, 1, 1, 1, 1, 1, 1, 2] }], games: 21, cleared: 240, bestStreak: 14,
+  plan: { day: today, done: ['tuner', 'hold'], full: 3 },
   stars: { open: 3, dlow: 3, alow: 3, glow: 2, dmaj: 3, gmaj: 2, amaj: 2, clair: 3 }, days: { last: today, streak: 4 }, log, achievements: ['first', 'streak10', 'stars3', 'melody', 'hold', 'gates100', 'days3'],
   notes: { 66: { hit: 9, miss: 3, recent: '1101101101' }, 73: { hit: 6, miss: 4, recent: '0110101011' } },
 });
