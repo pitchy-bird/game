@@ -174,9 +174,9 @@ export class Ear {
     return Math.sqrt(this.even / this.odd);
   }
 
-  /** The open string alone was asked for and heard. */
-  learn(string, odd, even) {
-    const ratio = this.weigh(string, odd, even);
+  /** An open string was heard alone, at `freq`. */
+  learn(string, buf, sampleRate, freq) {
+    const ratio = this.weigh(string, ...split(buf, sampleRate / freq));
     if (this.frames < 10) return; // the first touch of the bow
     const known = this.alone[string] ?? { ratio, frames: 0 };
     known.ratio += (ratio - known.ratio) * Math.max(0.03, 1 / (known.frames + 1));
@@ -250,7 +250,7 @@ function alternates(buf, period) {
 export function detectNote(buf, sampleRate, midi, options = {}) {
   const plain = detectPitch(buf, sampleRate, options);
   if (plain > 0 && Math.abs(centsOff(plain, midi)) < 100) {
-    if (options.ear && STRINGS_MIDI.includes(midi)) options.ear.learn(midi, ...split(buf, sampleRate / plain));
+    if (options.ear && STRINGS_MIDI.includes(midi)) options.ear.learn(midi, buf, sampleRate, plain);
     return plain;
   }
   const level = rms(buf);
