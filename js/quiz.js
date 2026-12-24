@@ -1,10 +1,12 @@
-// Quizzes that need no microphone: which sound is higher, and naming notes on the staff.
-import { $, t, state, settings, persist, label, nav } from './app.js';
+// Quizzes: which sound is higher, naming notes on the staff, and playing them from the staff.
+import { $, t, state, settings, persist, label, fingerText, setTarget, nav } from './app.js';
 import { confetti } from './ui.js';
+import { withMic } from './mic.js';
+import { LEVELS } from './lessons.js';
 import { openTool } from './tools.js';
 import { newlyAwarded } from './panels.js';
-import { midiToFreq, parseNote } from './notes.js';
-import { staffSvg } from './staff.js';
+import { midiToFreq, freqToMidi, centsOff, parseNote } from './notes.js';
+import { staffSvg, boardSvg } from './staff.js';
 import * as store from './storage.js';
 import * as audio from './audio.js';
 
@@ -22,9 +24,25 @@ const shuffle = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0
 export function openQuiz() {
   openTool(t('quiz'), `<p>${t('quizHow')}</p>
     <button class="card choice" id="quizEar"><span>👂</span><b>${t('quizEar')}</b><small>${t('quizEarWhy')}</small></button>
-    <button class="card choice" id="quizRead"><span>🎼</span><b>${t('quizRead')}</b><small>${t('quizReadWhy')}</small></button>`);
+    <button class="card choice" id="quizRead"><span>🎼</span><b>${t('quizRead')}</b><small>${t('quizReadWhy')}</small></button>
+    <button class="card choice" id="quizPlay"><span>🎻</span><b>${t('quizPlay')}</b><small>${t('quizPlayWhy')}</small></button>`);
   $('quizEar').onclick = () => run('ear');
   $('quizRead').onclick = () => run('read');
+  $('quizPlay').onclick = () => withMic(sightRead);
+}
+
+const BAR = '<div class="progress quiz-bar"><i id="quizBar"></i></div><div class="card question" id="question"></div>';
+
+/** The end of any quiz. */
+function showResult(right, started, again) {
+  if (right === QUESTIONS) { state.quiz.perfect++; confetti(); }
+  store.recordPractice(state, { gates: right, precise: right, seconds: (performance.now() - started) / 1000, tries: QUESTIONS });
+  newlyAwarded();
+  persist();
+  $('question').innerHTML = `<div class="big">${right === QUESTIONS ? '🏆' : right >= QUESTIONS / 2 ? '🎉' : '💪'}</div><canvas class="mascot" data-mood="sing"></canvas><h2>${t('quizDone').replace('{n}', QUESTIONS).replace('{k}', right)}</h2>
+    <div class="actions"><button class="btn" id="quizMenu">${t('menu')}</button><button class="btn primary" id="quizAgain">${t('holdAgain')}</button></div>`;
+  $('quizMenu').onclick = nav.home;
+  $('quizAgain').onclick = again;
 }
 
 function run(kind) {
@@ -33,11 +51,11 @@ function run(kind) {
   let timer = 0;
   let previous = null;
   const started = performance.now();
-  openTool(t(kind === 'ear' ? 'quizEar' : 'quizRead'), '<div class="progress quiz-bar"><i id="quizBar"></i></div><div class="card question" id="question"></div>', { onLeave: () => clearTimeout(timer) });
+  openTool(t(kind === 'ear' ? 'quizEar' : 'quizRead'), BAR, { onLeave: () => clearTimeout(timer) });
 
   function ask() {
     $('quizBar').style.transform = `scaleX(${n / QUESTIONS})`;
-    if (n === QUESTIONS) return result();
+    if (n === QUESTIONS) return showResult(right, started, () => run(kind));
     const q = kind === 'ear' ? ear() : read();
     $('question').innerHTML = `${q.html}<div class="answers of-${q.options.length}">${q.options.map(([value, text]) => `<button class="btn" data-answer="${value}">${text}</button>`).join('')}</div><p id="verdict" aria-live="polite">&nbsp;</p>`;
     if ($('replay')) $('replay').onclick = q.play;
@@ -86,15 +104,70 @@ function run(kind) {
     };
   }
 
-  function result() {
-    if (right === QUESTIONS) { state.quiz.perfect++; confetti(); }
-    store.recordPractice(state, { gates: right, precise: right, seconds: (performance.now() - started) / 1000, tries: QUESTIONS });
-    newlyAwarded();
-    persist();
-    $('question').innerHTML = `<div class="big">${right === QUESTIONS ? '🏆' : right >= QUESTIONS / 2 ? '🎉' : '💪'}</div><canvas class="mascot" data-mood="sing"></canvas><h2>${t('quizDone').replace('{n}', QUESTIONS).replace('{k}', right)}</h2>
-      <div class="actions"><button class="btn" id="quizMenu">${t('menu')}</button><button class="btn primary" id="quizAgain">${t('holdAgain')}</button></div>`;
-    $('quizMenu').onclick = nav.home;
-    $('quizAgain').onclick = () => run(kind);
-  }
+  ask();
+}
+
+const HELP_AFTER = 8; // seconds of trying before the finger is shown
+const HELD = 0.35; // seconds the note must sound
+
+/** Shows a note on the staff only; the child finds it on the violin. Nobody loses: help comes by itself. */
+function sightRead() {
+  const { tolerance } = LEVELS[settings.level];
+  const pool = POOL[settings.level].map(parseNote);
+  const started = performance.now();
+  let note = null;
+  let n = 0;
+  let right = 0;
+  let held = 0;
+  let tried = 0;
+  let helped = false;
+  let pause = 0; // seconds until the next note
+
+  const help = () => {
+    helped = true;
+    $('sightHelp').hidden = true;
+    $('sightFinger').innerHTML = `${boardSvg(note)}<span><b>${label(note)}</b><small>${fingerText(note)}</small></span>`;
+  };
+  const ask = () => {
+    $('quizBar').style.transform = `scaleX(${n / QUESTIONS})`;
+    if (n === QUESTIONS) {
+      note = null;
+      setTarget(null);
+      return showResult(right, started, sightRead);
+    }
+    note = any(pool.filter((m) => m !== note));
+    held = tried = 0;
+    helped = false;
+    $('question').innerHTML = `${staffSvg(note)}<h2>${t('playThis')}</h2><div class="next" id="sightFinger"></div><button class="btn" id="sightHelp">💡 ${t('help')}</button><p id="verdict" aria-live="polite">&nbsp;</p>`;
+    $('sightHelp').onclick = help;
+    setTarget(note);
+  };
+  const say = (text) => { if ($('verdict').textContent !== text) $('verdict').textContent = text; };
+
+  openTool(t('quizPlay'), BAR, {
+    aim: () => note,
+    anyOctave: settings.anyOctave,
+    tick(dt, freq) {
+      if (note === null) return;
+      if (pause > 0) {
+        pause -= dt;
+        if (pause <= 0) ask();
+        return;
+      }
+      tried += dt;
+      if (tried > HELP_AFTER && !helped) help();
+      const cents = freq > 0 ? centsOff(freq, note) : null;
+      const ok = cents !== null && Math.abs(cents) <= tolerance;
+      held = ok ? held + dt : 0;
+      if (cents === null) return;
+      if (!ok) return say(`${label(freqToMidi(freq))} · ${t(cents < 0 ? 'higher' : 'lower')}`);
+      if (held < HELD) return;
+      if (!helped) right++;
+      n++;
+      pause = 1.2;
+      help();
+      say(`✅ ${t('right')}`);
+    },
+  });
   ask();
 }

@@ -165,6 +165,8 @@ footer a { color: var(--blue); }
 .choice span { font-size: 3rem; }
 .choice b { font-size: 1.25rem; font-weight: 900; color: var(--navy); }
 .quiz-bar { position: static; background: var(--line); }
+#sightFinger { justify-content: center; min-height: 76px; border: 0; padding: 0; text-align: left; }
+#sightHelp { margin-bottom: 14px; }
 .question h2 { font-size: 1.2rem; margin: 6px 0 12px; }
 .question .staff { width: 210px; height: 190px; }
 .answers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 10px; }

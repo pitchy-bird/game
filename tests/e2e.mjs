@@ -182,6 +182,16 @@ const scenarios = {
     assert.match(await page.textContent('#question'), /8 sualdan 8/);
     assert.ok((await saved(page)).achievements.includes('ear'));
     await page.click('#quizMenu');
+
+    await page.evaluate(() => { window.__mode = 'silent'; });
+    await page.click('[data-tool="quiz"]');
+    await page.click('#quizPlay');
+    await page.click('#sightHelp'); // the first one with help, the rest without
+    assert.match(await page.textContent('#sightFinger'), /sim/);
+    await page.evaluate(() => { window.__mode = 'follow'; });
+    await page.waitForSelector('#quizMenu', { timeout: 40000 });
+    assert.match(await page.textContent('#question'), /8 sualdan 7/);
+    await page.click('#quizMenu');
     await context.close();
   },
 
