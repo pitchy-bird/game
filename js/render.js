@@ -19,7 +19,7 @@ export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
     this.reserved = 0;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { alpha: false });
     this.reset();
     this.quality = 1; // lowered on slow phones
     this.slow = 0;
@@ -52,6 +52,8 @@ export class Renderer {
     const usable = ch - this.reserved;
     const scale = Math.min(cw / MIN_W, usable / WORLD_H);
     this.scale = scale * dpr;
+    this.scenery = null;
+    this.pillars = {};
     this.width = cw / scale;
     this.height = ch / scale;
     this.offsetY = (usable / scale - WORLD_H) / 2;
@@ -77,39 +79,22 @@ export class Renderer {
     const theme = THEMES[game.lesson.world] || THEMES.steps;
     if (!game.waiting) this.travel += dt * game.speed;
     this.hurt = Math.max(0, this.hurt - dt);
-    const sky = c.createLinearGradient(0, 0, 0, this.height);
-    sky.addColorStop(0, theme.sky[0]);
-    sky.addColorStop(1, theme.sky[1]);
-    c.fillStyle = sky;
-    c.fillRect(0, 0, W, this.height);
-
+    const { sky, cloud, far, near } = this.pictures(theme);
+    this.stamp(sky, 0, 0);
     if (theme.stars) {
       c.fillStyle = '#fff';
       for (let i = 0; i < 40; i++) {
         c.globalAlpha = 0.4 + 0.4 * Math.sin(time * 1.5 + i * 2);
-        c.beginPath();
-        c.arc((i * 137.5 + 20) % W, (i * 91.7) % (this.height * 0.75), 1.5 + (i % 3) * 0.6, 0, 7);
-        c.fill();
+        const size = 3 + (i % 3);
+        c.fillRect((i * 137.5 + 20) % W, (i * 91.7) % (this.height * 0.75), size, size);
       }
       c.globalAlpha = 1;
-      c.fillStyle = '#fff3c4';
-      c.beginPath();
-      c.arc(W - 90, 130, 34, 0, 7);
-      c.fill();
     }
-    c.fillStyle = theme.cloud;
     for (let i = 0; i < 5; i++) {
       const x = W + 90 - ((this.travel * (0.12 + i * 0.03) + i * 290) % (W + 190));
-      const y = 70 + ((i * 173) % (this.height * 0.6));
-      c.beginPath();
-      c.arc(x, y, 24, 0, 7);
-      c.arc(x + 30, y - 13, 32, 0, 7);
-      c.arc(x + 64, y, 22, 0, 7);
-      c.rect(x, y, 64, 23);
-      c.fill();
+      this.stamp(cloud, x - 26, 70 + ((i * 173) % (this.height * 0.6)) - 47);
     }
-    this.hills(theme.far, 0.15, 260, 190, 96);
-    this.hills(theme.near, 0.32, 200, 150, 60);
+    for (const hill of [far, near]) this.stamp(hill, -((this.travel * hill.speed) % hill.step), this.height - hill.tall);
 
     if (this.hurt > 0.25) c.translate(Math.sin(time * 90) * 6, 0);
     c.translate(0, this.offsetY);
@@ -177,15 +162,98 @@ export class Renderer {
     c.fillText(text, x, y);
   }
 
-  hills(color, speed, step, radius, sink) {
+  /** Draws a prepared picture at whole pixels, which costs far less than its shapes would. */
+  stamp(picture, x, y) {
     const c = this.ctx;
-    c.fillStyle = color;
-    c.beginPath();
-    for (let x = -((this.travel * speed) % step) - step; x < this.width + step; x += step) {
-      c.moveTo(x + radius, this.height + sink);
-      c.arc(x, this.height + sink, radius, 0, 7);
-    }
-    c.fill();
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.drawImage(picture, Math.round(x * this.scale), Math.round(y * this.scale));
+    c.restore();
+  }
+
+  /** A picture of w × h world units, painted once. */
+  picture(w, h, paint, opaque = false) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.ceil(w * this.scale));
+    canvas.height = Math.max(1, Math.ceil(h * this.scale));
+    const c = canvas.getContext('2d', { alpha: !opaque });
+    c.scale(this.scale, this.scale);
+    paint(c);
+    return canvas;
+  }
+
+  /** The scenery of a world; painted again only when the world or the size changes. */
+  pictures(theme) {
+    if (this.scenery?.theme === theme) return this.scenery;
+    const [W, H] = [this.width, this.height];
+    const down = (c, colors, h) => { const g = c.createLinearGradient(0, 0, 0, h); colors.forEach((color, i) => g.addColorStop(i, color)); return g; };
+    const hill = (color, speed, step, radius, sink) => {
+      const tall = radius - sink;
+      const canvas = this.picture(W + step * 2, tall, (c) => {
+        c.fillStyle = color;
+        for (let x = 0; x < W + step * 3; x += step) {
+          c.beginPath();
+          c.arc(x, radius, radius, 0, 7);
+          c.fill();
+        }
+      });
+      return Object.assign(canvas, { speed, step, tall });
+    };
+    this.scenery = {
+      theme,
+      sky: this.picture(W + 1, H + 1, (c) => {
+        c.fillStyle = down(c, theme.sky, H);
+        c.fillRect(0, 0, W + 2, H + 2);
+        if (!theme.stars) return;
+        c.fillStyle = '#fff3c4';
+        c.beginPath();
+        c.arc(W - 90, 130, 34, 0, 7);
+        c.fill();
+      }, true),
+      cloud: this.picture(120, 74, (c) => {
+        c.fillStyle = theme.cloud;
+        c.translate(26, 47);
+        c.beginPath();
+        c.arc(0, 0, 24, 0, 7);
+        c.arc(30, -13, 32, 0, 7);
+        c.arc(64, 0, 22, 0, 7);
+        c.rect(0, 0, 64, 23);
+        c.fill();
+      }),
+      far: hill(theme.far, 0.15, 260, 190, 96),
+      near: hill(theme.near, 0.32, 200, 150, 60),
+    };
+    return this.scenery;
+  }
+
+  /** The rounded edge of a pillar and one row of its body, by colours. */
+  pillar(light, dark) {
+    const key = light + dark;
+    if (this.pillars[key]) return this.pillars[key];
+    const body = (c) => {
+      const g = c.createLinearGradient(2, 0, GATE_W + 2, 0);
+      g.addColorStop(0, light);
+      g.addColorStop(0.35, light);
+      g.addColorStop(1, dark);
+      return g;
+    };
+    return this.pillars[key] = {
+      cap: this.picture(GATE_W + 4, 26, (c) => {
+        c.fillStyle = body(c);
+        c.beginPath();
+        c.roundRect(0, 0, GATE_W + 4, 26, 10);
+        c.fill();
+        c.fillStyle = 'rgba(255,255,255,.35)';
+        c.fillRect(10, 5, GATE_W - 16, 5);
+      }),
+      body: this.picture(GATE_W - 12, 4, (c) => {
+        c.translate(-8, 0);
+        c.fillStyle = body(c);
+        c.fillRect(0, 0, GATE_W + 4, 5);
+        c.fillStyle = 'rgba(255,255,255,.35)';
+        c.fillRect(16, 0, 7, 5);
+      }, true),
+    };
   }
 
   gate(g, game, isTarget, label, time) {
@@ -193,22 +261,11 @@ export class Renderer {
     const top = g.y - game.gapPx / 2;
     const bottom = g.y + game.gapPx / 2;
     const [light, dark] = g.hit ? ['#b9c0d4', '#949cb5'] : PILLARS[g.note % PILLARS.length];
+    const { cap, body } = this.pillar(light, dark);
     const pillar = (y, h, capY) => {
       if (h <= 0) return;
-      const body = c.createLinearGradient(g.x, 0, g.x + GATE_W, 0);
-      body.addColorStop(0, light);
-      body.addColorStop(0.35, light);
-      body.addColorStop(1, dark);
-      c.fillStyle = body;
-      c.fillRect(g.x + 6, y, GATE_W - 12, h);
-      c.fillStyle = 'rgba(255,255,255,.35)';
-      c.fillRect(g.x + 14, y, 7, h);
-      c.fillStyle = body;
-      c.beginPath();
-      c.roundRect(g.x - 2, capY, GATE_W + 4, 26, 10);
-      c.fill();
-      c.fillStyle = 'rgba(255,255,255,.35)';
-      c.fillRect(g.x + 8, capY + 5, GATE_W - 16, 5);
+      c.drawImage(body, 0, 0, body.width, 1, g.x + 6, y, GATE_W - 12, h);
+      c.drawImage(cap, g.x - 2, capY, GATE_W + 4, 26);
     };
     const sky = -this.offsetY;
     pillar(sky, top - sky, top - 26);

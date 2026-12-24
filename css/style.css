@@ -100,7 +100,7 @@ footer a { color: var(--blue); }
 #listenBtn { position: absolute; top: calc(88px + var(--top)); right: max(10px, var(--right)); }
 .pill { background: #fff; border-radius: 99px; padding: 8px 12px; font-weight: 900; white-space: nowrap; font-size: clamp(.8rem, 3.6vw, 1rem); }
 .progress { position: absolute; top: calc(70px + var(--top)); left: 16px; right: 16px; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .55); overflow: hidden; }
-.progress i { display: block; height: 100%; width: 0; border-radius: 99px; background: #ff7a1a; transition: width .3s; }
+.progress i { display: block; height: 100%; border-radius: 99px; background: #ff7a1a; transform: scaleX(0); transform-origin: left; transition: transform .3s; }
 .tuner { position: absolute; left: 50%; bottom: calc(8px + var(--bottom)); transform: translateX(-50%); width: min(560px, calc(100vw - 16px)); background: #fff; border-radius: 22px; padding: 8px 14px; display: flex; align-items: center; gap: 12px; box-shadow: 0 6px 20px rgba(20, 34, 77, .25); }
 .next { display: flex; align-items: center; gap: 6px; flex: none; min-width: 172px; min-height: 76px; border-right: 2px solid var(--line); padding-right: 8px; }
 .next b { display: block; font-size: 1.3rem; font-weight: 900; line-height: 1.1; }
@@ -115,6 +115,8 @@ footer a { color: var(--blue); }
 .meter { position: relative; height: 12px; border-radius: 99px; margin-top: 6px; background: linear-gradient(90deg, #ff7fa6, var(--yellow) 30%, var(--green) 42% 58%, var(--yellow) 70%, #ff7fa6); }
 .meter i { position: absolute; top: -5px; left: 50%; width: 10px; height: 22px; margin-left: -5px; border-radius: 6px; background: var(--ink); border: 2px solid #fff; transition: left .08s linear; }
 .meter i.off { opacity: .3; }
+#needle { left: 0; width: 100%; margin: 0; border: 0; background: none; transition: transform .08s linear; } /* moved by transform: no layout while playing */
+#needle::before { content: ''; position: absolute; top: 0; left: 50%; width: 10px; height: 22px; box-sizing: border-box; margin-left: -5px; border-radius: 6px; background: var(--ink); border: 2px solid #fff; }
 @media (max-height: 480px) {
   .next { min-height: 52px; } .staff { height: 54px; width: 58px; } .board-pic { height: 56px; width: 50px; }
   .tuner { padding: 4px 14px; } .tuner-text { min-height: 0; } #heard { font-size: 1.2rem; }
