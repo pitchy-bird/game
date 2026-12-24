@@ -36,7 +36,7 @@ function run(kind) {
   openTool(t(kind === 'ear' ? 'quizEar' : 'quizRead'), '<div class="progress quiz-bar"><i id="quizBar"></i></div><div class="card question" id="question"></div>', { onLeave: () => clearTimeout(timer) });
 
   function ask() {
-    $('quizBar').style.width = (n / QUESTIONS) * 100 + '%';
+    $('quizBar').style.transform = `scaleX(${n / QUESTIONS})`;
     if (n === QUESTIONS) return result();
     const q = kind === 'ear' ? ear() : read();
     $('question').innerHTML = `${q.html}<div class="answers of-${q.options.length}">${q.options.map(([value, text]) => `<button class="btn" data-answer="${value}">${text}</button>`).join('')}</div><p id="verdict" aria-live="polite">&nbsp;</p>`;

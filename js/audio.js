@@ -1,7 +1,7 @@
 // Microphone capture, calibration and the reference tone.
 import { detectPitch, detectNote, rms, MIN_HZ, LOW_VOICE_HZ, gateFromNoise, PitchTracker, Ear } from './pitch.js';
 import { EchoGuard, OwnNote } from './echo.js';
-import { nearestOctave } from './notes.js';
+import { nearestOctave, centsOff, STRINGS_MIDI } from './notes.js';
 
 let ctx = null;
 let stream = null;
@@ -94,7 +94,12 @@ export function readPitch(aim = null, anyOctave = false) {
   if (drone && own.alone) tracker.reset();
   // What is left of the app's own note must not pass for the wanted note behind another string.
   const single = aim === null || anyOctave || (drone && sound && rms(sound) < own.level * 3);
-  const freq = tracker.push(!sound ? -1 : single ? detectPitch(sound, ctx.sampleRate, options) : detectNote(sound, ctx.sampleRate, aim, options), dt);
+  const heard = !sound ? -1 : single ? detectPitch(sound, ctx.sampleRate, options) : detectNote(sound, ctx.sampleRate, aim, options);
+  if (heard > 0 && aim === null) { // tuning: a good moment to learn how the open strings sound
+    const string = STRINGS_MIDI.find((m) => Math.abs(centsOff(heard, m)) < 60);
+    if (string) ear.learn(string, sound, ctx.sampleRate, heard);
+  }
+  const freq = tracker.push(heard, dt);
   return freq > 0 && anyOctave && aim !== null ? nearestOctave(freq, aim) : freq;
 }
 

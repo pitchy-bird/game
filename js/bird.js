@@ -60,6 +60,71 @@ const OUTFIT = {
     c.fillStyle = '#3f7cff';
     dot(c, -8, -22, 2.2); dot(c, 10, -22, 2.2);
   },
+  scarf(c) {
+    shape(c, '#b3203f', [[-9, 15], [-19, 30], [-9, 32], [-1, 17]]);
+    c.strokeStyle = '#e03e6f';
+    c.lineWidth = 7;
+    c.beginPath();
+    c.arc(0, -3, 21, 0.45, Math.PI * 0.72);
+    c.stroke();
+    c.strokeStyle = '#fff';
+    c.lineWidth = 2;
+    for (const a of [0.7, 1.2, 1.7]) {
+      c.beginPath();
+      c.moveTo(18 * Math.cos(a), 18 * Math.sin(a) - 3);
+      c.lineTo(24 * Math.cos(a), 24 * Math.sin(a) - 3);
+      c.stroke();
+    }
+  },
+  flowers(c) {
+    [['#ff5d8f', -14, -15], ['#fff', -7, -19.5], ['#a98bff', 1, -21], ['#ff9f43', 9, -19.5], ['#5bb8ff', 16, -15]].forEach(([color, x, y]) => {
+      c.fillStyle = color;
+      for (let i = 0; i < 5; i++) dot(c, x + 3.4 * Math.cos(i * 1.257), y + 3.4 * Math.sin(i * 1.257), 2.6);
+      c.fillStyle = '#ffc933';
+      dot(c, x, y, 2);
+    });
+  },
+  shades(c) {
+    c.strokeStyle = INK;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(2, -8);
+    c.lineTo(-18, -10);
+    c.stroke();
+    c.fillStyle = INK;
+    c.beginPath();
+    c.roundRect(0, -14, 23, 15, 6);
+    c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.7)';
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.moveTo(5, -4);
+    c.lineTo(11, -10);
+    c.stroke();
+  },
+  violin(c) {
+    c.save();
+    c.translate(18, 13);
+    c.rotate(-0.35);
+    c.strokeStyle = '#3a2a20';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(6, 0);
+    c.lineTo(24, 0);
+    c.stroke();
+    c.fillStyle = '#b5541c';
+    for (const [x, r] of [[-7, 7], [4, 5.6]]) dot(c, x, 0, r);
+    c.fillRect(-6, -4, 10, 8);
+    c.fillStyle = '#3a2a20';
+    c.fillRect(-2, -1.4, 10, 2.8);
+    c.strokeStyle = '#fff3c4';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(-4, 13);
+    c.lineTo(4, -14);
+    c.stroke();
+    c.restore();
+  },
 };
 
 function shape(c, fill, points) {
