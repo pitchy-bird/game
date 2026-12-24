@@ -1,5 +1,5 @@
 // Microphone capture, calibration and the reference tone.
-import { detectPitch, detectNote, detectOver, rms, MIN_HZ, LOW_VOICE_HZ, gateFromNoise, PitchTracker, EchoGuard, DroneEcho } from './pitch.js';
+import { detectPitch, detectNote, detectOver, rms, MIN_HZ, LOW_VOICE_HZ, gateFromNoise, PitchTracker, Ear, EchoGuard, DroneEcho } from './pitch.js';
 import { nearestOctave } from './notes.js';
 
 let ctx = null;
@@ -18,6 +18,7 @@ let sounding = []; // notes scheduled or playing
 let onLost = null;
 const NOISY = 0.045;
 const tracker = new PitchTracker();
+const ear = new Ear(); // what this violin's open strings sound like
 let level = 0; // loudness of the latest frame
 
 export const isOpen = () => !!stream;
@@ -80,7 +81,7 @@ export function readPitch(aim = null, anyOctave = false) {
   if (!analyser) return -1;
   analyser.getFloatTimeDomainData(buf);
   level = rms(buf);
-  const options = { gate: gate ?? 0.01, minHz: anyOctave ? LOW_VOICE_HZ : MIN_HZ };
+  const options = { ear, gate: gate ?? 0.01, minHz: anyOctave ? LOW_VOICE_HZ : MIN_HZ };
   if (isMuted() || drone) {
     const now = performance.now();
     const raw = detectPitch(buf, ctx.sampleRate, options);
@@ -101,7 +102,7 @@ export const loudness = () => level;
 export function soundInfo() {
   const s = stream?.getAudioTracks()[0]?.getSettings?.() || {};
   const n = (v, digits = 3) => (typeof v === 'number' ? v.toFixed(digits) : '?');
-  return `gate ${n(gate)} rate ${ctx?.sampleRate} latency ${n(ctx?.outputLatency)} echo ${n(echo.lag, 0)}ms drone ${n(droneEcho.level)}@${n(droneVolume, 2)} agc ${s.autoGainControl} ns ${s.noiseSuppression} ec ${s.echoCancellation}`;
+  return `gate ${n(gate)} rate ${ctx?.sampleRate} latency ${n(ctx?.outputLatency)} echo ${n(echo.lag, 0)}ms drone ${n(droneEcho.level)}@${n(droneVolume, 2)} strings ${Object.entries(ear.alone).map(([m, a]) => `${m}:${n(a.ratio, 2)}`).join(' ') || '-'} agc ${s.autoGainControl} ns ${s.noiseSuppression} ec ${s.echoCancellation}`;
 }
 
 function hearDrone(raw, now) {

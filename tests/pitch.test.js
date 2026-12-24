@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detectPitch, detectNote, detectOver, PitchTracker, EchoGuard, DroneEcho, gateFromNoise } from '../js/pitch.js';
+import { detectPitch, detectNote, detectOver, Ear, PitchTracker, EchoGuard, DroneEcho, gateFromNoise } from '../js/pitch.js';
 import { parseNote, midiToFreq, noteName, centsOff, fingering, staffPosition, setTuning, nearestOctave } from '../js/notes.js';
 
 const SR = 48000;
@@ -133,6 +133,25 @@ test('a note still counts when the bow also touches the next open string', () =>
     const f = detectNote(sound, SR, parseNote(n));
     assert.ok(f < 0 || Math.abs(centsOff(f, parseNote(n))) > 60, `${n}: ${f}`);
   }
+});
+
+test('the third finger over its own open string is judged by how that open string sounds on this violin', () => {
+  const G3 = parseNote('G3');
+  const G4 = parseNote('G4');
+  const alone = tone(midiToFreq(G3), { harmonics: [1, 0.5, 0.6, 0.2] });
+  const third = tone(midiToFreq(G4), { harmonics: [1, 0.6, 0.4], amp: 0.25 });
+  const both = alone.map((v, i) => v + third[i]);
+  const heard = (ear, sound) => { let f; for (let i = 0; i < 20; i++) f = detectNote(sound, SR, G4, { ear }); return Math.round((centsOff(f, G3)) / 100); };
+  assert.equal(heard(new Ear(), both), 0); // unknown violin: rather the open string
+  const ear = new Ear();
+  for (let i = 0; i < 40; i++) detectNote(alone, SR, G3, { ear });
+  assert.equal(heard(ear, both), 12);
+  assert.equal(heard(ear, alone), 0);
+  // A violin whose open string has a loud second overtone must not get its third finger for free.
+  const bright = tone(midiToFreq(G3), { harmonics: [0.4, 1, 0.3, 0.4] });
+  const second = new Ear();
+  for (let i = 0; i < 40; i++) detectNote(bright, SR, G3, { ear: second });
+  assert.equal(heard(second, bright), 0);
 });
 
 test('a sung note with a very loud second overtone is not taken for the higher octave', () => {
