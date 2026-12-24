@@ -1,5 +1,6 @@
 // Microphone capture, calibration and the reference tone.
-import { detectPitch, detectNote, detectOver, rms, MIN_HZ, LOW_VOICE_HZ, gateFromNoise, PitchTracker, Ear, EchoGuard, DroneEcho } from './pitch.js';
+import { detectPitch, detectNote, rms, MIN_HZ, LOW_VOICE_HZ, gateFromNoise, PitchTracker, Ear } from './pitch.js';
+import { EchoGuard, OwnNote } from './echo.js';
 import { nearestOctave } from './notes.js';
 
 let ctx = null;
@@ -10,7 +11,7 @@ let buf = null;
 let gate = null;
 let soundEnd = -Infinity; // when our own notes end
 const echo = new EchoGuard();
-const droneEcho = new DroneEcho();
+const own = new OwnNote();
 let drone = null; // the note that keeps sounding in practice: { freq, osc, amp }
 let droneVolume = 0.2;
 const LOUD_ECHO = 0.03; // a drone heard louder than this would drown the child
@@ -24,7 +25,7 @@ let level = 0; // loudness of the latest frame
 export const isOpen = () => !!stream;
 export const isCalibrated = () => gate !== null;
 const echoDelay = () => echo.margin((ctx?.outputLatency || 0) * 1000);
-export const isMuted = () => performance.now() < soundEnd + echoDelay() || (!!drone && !droneEcho.ready);
+export const isMuted = () => performance.now() < soundEnd + echoDelay() || (!!drone && !own.ready);
 export const resume = () => { context(); };
 /** Called when the microphone is unplugged or taken away while in use. */
 export const onMicLost = (fn) => { onLost = fn; };
@@ -82,19 +83,20 @@ export function readPitch(aim = null, anyOctave = false) {
   analyser.getFloatTimeDomainData(buf);
   level = rms(buf);
   const options = { ear, gate: gate ?? 0.01, minHz: anyOctave ? LOW_VOICE_HZ : MIN_HZ };
-  if (isMuted() || drone) {
-    const now = performance.now();
-    const raw = detectPitch(buf, ctx.sampleRate, options);
-    echo.hear(raw, now);
-    if (drone) hearDrone(raw, now);
-    if (isMuted()) return -1;
-  }
-  const single = aim === null || anyOctave;
-  if (drone) options.gate = Math.max(options.gate, droneEcho.gate);
-  const detect = single ? detectPitch(buf, ctx.sampleRate, options) : (drone ? detectOver : detectNote)(buf, ctx.sampleRate, aim, options);
-  const freq = tracker.push(detect);
+  const now = performance.now();
+  if (echo.note && (drone || isMuted())) echo.hear(detectPitch(buf, ctx.sampleRate, options), now);
+  let sound = buf;
+  if (drone) sound = withoutDrone(now);
+  if (isMuted()) return -1;
+  if (drone && own.alone) tracker.reset();
+  // What is left of the app's own note must not pass for the wanted note behind another string.
+  const single = aim === null || anyOctave || (drone && sound && rms(sound) < own.level * 3);
+  const freq = tracker.push(!sound ? -1 : single ? detectPitch(sound, ctx.sampleRate, options) : detectNote(sound, ctx.sampleRate, aim, options));
   return freq > 0 && anyOctave && aim !== null ? nearestOctave(freq, aim) : freq;
 }
+
+/** True when the microphone certainly hears nothing but the note this app keeps sounding. */
+export const onlyOwnNote = () => !!drone && own.alone;
 
 /** Loudness of the latest frame, for the test report. */
 export const loudness = () => level;
@@ -102,16 +104,19 @@ export const loudness = () => level;
 export function soundInfo() {
   const s = stream?.getAudioTracks()[0]?.getSettings?.() || {};
   const n = (v, digits = 3) => (typeof v === 'number' ? v.toFixed(digits) : '?');
-  return `gate ${n(gate)} rate ${ctx?.sampleRate} latency ${n(ctx?.outputLatency)} echo ${n(echo.lag, 0)}ms drone ${n(droneEcho.level)}@${n(droneVolume, 2)} strings ${Object.entries(ear.alone).map(([m, a]) => `${m}:${n(a.ratio, 2)}`).join(' ') || '-'} agc ${s.autoGainControl} ns ${s.noiseSuppression} ec ${s.echoCancellation}`;
+  return `gate ${n(gate)} rate ${ctx?.sampleRate} latency ${n(ctx?.outputLatency)} echo ${n(echo.lag, 0)}ms drone ${n(own.level)}@${n(droneVolume, 2)} strings ${Object.entries(ear.alone).map(([m, a]) => `${m}:${n(a.ratio, 2)}`).join(' ') || '-'} agc ${s.autoGainControl} ns ${s.noiseSuppression} ec ${s.echoCancellation}`;
 }
 
-function hearDrone(raw, now) {
-  const learning = !droneEcho.ready;
-  droneEcho.hear(raw, level, now, echo.lag ? echoDelay() : 400); // the delay is not known yet: allow for a slow phone
-  if (!learning || !droneEcho.ready || droneEcho.level < LOUD_ECHO * 1.2 || droneVolume < 0.06) return;
-  droneVolume = Math.max(0.05, droneVolume * LOUD_ECHO / droneEcho.level);
-  drone.amp.gain.setTargetAtTime(droneVolume, ctx.currentTime, 0.03);
-  droneEcho.begin(drone.freq, now + 100); // measure the softer sound
+/** The child's part of the frame while the app keeps a note sounding; null when there is none. */
+function withoutDrone(now) {
+  const learning = !own.ready;
+  const left = own.hear(buf, now, echo.lag ? echoDelay() : 400, (gate ?? 0.01) / 2.5); // the delay is not known yet: allow for a slow phone
+  if (learning && own.ready && own.level > LOUD_ECHO * 1.2 && droneVolume > 0.06) {
+    droneVolume = Math.max(0.05, (droneVolume * LOUD_ECHO) / own.level);
+    drone.amp.gain.setTargetAtTime(droneVolume, ctx.currentTime, 0.03);
+    own.begin(drone.freq, ctx.sampleRate, now + 100); // learn the softer sound
+  }
+  return left;
 }
 
 // Overtones of a soft bowed string: also audible on small phone speakers.
@@ -141,7 +146,7 @@ export function startDrone(freq) {
   drone = { freq, osc, amp };
   const now = performance.now();
   echo.begin(freq, now + 20);
-  droneEcho.begin(freq, now + 100);
+  own.begin(freq, ac.sampleRate, now + 100);
   tracker.reset();
 }
 

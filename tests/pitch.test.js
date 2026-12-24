@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detectPitch, detectNote, detectOver, Ear, PitchTracker, EchoGuard, DroneEcho, gateFromNoise } from '../js/pitch.js';
+import { detectPitch, detectNote, Ear, PitchTracker, gateFromNoise } from '../js/pitch.js';
+import { EchoGuard, OwnNote } from '../js/echo.js';
 import { parseNote, midiToFreq, noteName, centsOff, fingering, staffPosition, setTuning, nearestOctave } from '../js/notes.js';
 
 const SR = 48000;
@@ -168,23 +169,34 @@ test('a sung note with a very loud second overtone is not taken for the higher o
   assert.ok(Math.abs(centsOff(detectNote(higher, sr, 71), 83)) < 20);
 });
 
-test('a note the app keeps sounding is told apart from the child', () => {
-  const echo = new DroneEcho();
-  const hear = (loudness, from, to, freq = 440) => { for (let t = from; t < to; t += 16) echo.hear(freq, loudness, t, 120); };
-  echo.begin(440, 0);
-  hear(0.001, 0, 100);
-  assert.equal(echo.ready, false);
-  hear(0.03, 100, 700);
-  assert.equal(echo.ready, true);
-  assert.ok(echo.gate > 0.03 && echo.gate < 0.06);
-  echo.begin(440, 1000); // the child is already playing: measured too loud, corrected at the first pause
-  hear(0.2, 1000, 2000);
-  assert.ok(echo.gate > 0.2);
-  hear(0.03, 2000, 3000);
-  assert.ok(echo.gate < 0.06);
-
-  const mix = (child, share) => tone(440).map((v, i) => v * share + tone(child)[i]);
-  assert.ok(Math.abs(centsOff(detectOver(mix(440, 0.4), SR, 69), 69)) < 5);
-  const wrong = detectOver(mix(midiToFreq(62), 0.5), SR, 69);
-  assert.ok(Math.abs(centsOff(wrong, 62)) < 40, String(wrong));
+test('a note the app keeps sounding is taken out, and what is left is the child', () => {
+  const FRAME = 800; // samples between two looks, 60 a second
+  const own = (i, f = 440, level = 0.03) => level * (Math.sin((2 * Math.PI * f * i) / SR) + 0.6 * Math.sin((4 * Math.PI * f * i) / SR + 1) + 0.4 * Math.sin((6 * Math.PI * f * i) / SR + 2));
+  /** A bowed note is never quite steady. */
+  const bowed = (f, level) => { let phase = 0; return Float32Array.from({ length: SR * 4 }, (_, i) => { phase += (2 * Math.PI * f * (1 + 0.003 * Math.sin((2 * Math.PI * 5 * i) / SR))) / SR; return level * (1 + 0.1 * Math.sin(i / 3000)) * (Math.sin(phase) + 0.7 * Math.sin(2 * phase + 2) + 0.5 * Math.sin(3 * phase)); }); };
+  let clock = 0;
+  const listen = (sound, from = 0, note = new OwnNote()) => {
+    if (!from) note.begin(440, SR, 0);
+    const heard = [];
+    for (let i = from + 2048; i < from + SR * 1.5; i += FRAME) {
+      const left = note.hear(Float32Array.from({ length: 2048 }, (_, k) => sound(i - 2048 + k)), clock += (FRAME / SR) * 1000, 120);
+      heard.push(left ? detectPitch(left, SR, { gate: 0.006 }) : -1);
+    }
+    return { note, heard };
+  };
+  const { note, heard } = listen((i) => own(i));
+  assert.equal(note.ready, true);
+  assert.ok(heard.every((f) => f < 0));
+  const later = SR * 2;
+  // Softer than the app, right or wrong: the child is heard.
+  for (const [midi, level] of [[69, 0.018], [69, 0.1], [62, 0.018], [71, 0.03]]) {
+    const child = bowed(midiToFreq(midi), level);
+    const f = listen((i) => own(i) + child[i], later, note).heard.slice(20);
+    assert.ok(f.filter((x) => x > 0 && Math.abs(centsOff(x, midi)) < 20).length > f.length * 0.9, `${midi} at ${level}`);
+    listen((i) => own(i), later, note); // and silence again
+  }
+  // The volume was turned up: a moment of doubt, too short to open a gate (0.35 s), then silence.
+  const loud = listen((i) => own(i, 440, 0.09), later, note).heard;
+  assert.ok(loud.filter((f) => f > 0).length < 60 * 0.25, String(loud.filter((f) => f > 0).length));
+  assert.ok(loud.slice(20).every((f) => f < 0));
 });
