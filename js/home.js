@@ -1,19 +1,20 @@
 // Home screen: mascot, daily goal, flight path and tools.
 import { $, t, state, settings, local, starText, nav, playerName } from './app.js';
-import { LESSONS, WORLDS } from './lessons.js';
+import { LESSONS, WORLDS, lessonBefore } from './lessons.js';
+import { toast } from './ui.js';
 import * as store from './storage.js';
 
 const CURVE = [50, 74, 62, 32, 26, 48]; // x of path stops, in percent
 const STEP = 118; // vertical distance between stops
-const COLORS = { steps: '#2f9e5e', scales: '#d95f02', songs: '#7450e0', sky: '#1c2a7a' };
+const COLORS = { steps: '#2f9e5e', fingers: '#0f8a94', scales: '#d95f02', songs: '#7450e0', pieces: '#c2335f', sky: '#1c2a7a' };
 
-export function isUnlocked(i) {
-  const l = LESSONS[i];
-  if (i === 0 || settings.unlockAll || state.stars[l.id] > 0) return true;
+export function isUnlocked(l) {
+  const before = lessonBefore(l);
+  if (!before || settings.unlockAll || state.stars[l.id] > 0) return true;
   if (l.id === 'free') return Object.values(state.stars).some((s) => s > 0);
-  return state.stars[LESSONS[i - 1].id] > 0;
+  return state.stars[before.id] > 0;
 }
-const nextLesson = () => LESSONS.find((l, i) => isUnlocked(i) && !state.stars[l.id]) || LESSONS.find((l) => l.notes && state.stars[l.id] < 3) || LESSONS[LESSONS.length - 1];
+const nextLesson = () => LESSONS.find((l) => isUnlocked(l) && !state.stars[l.id]) || LESSONS.find((l) => l.notes && state.stars[l.id] < 3) || LESSONS[LESSONS.length - 1];
 
 let tip = -1;
 export function nextTip() {
@@ -42,33 +43,37 @@ function week(today) {
   }));
 }
 
+const unfolded = {}; // worlds the player opened or closed
+
 function world(w, current) {
-  const items = LESSONS.map((l, i) => ({ l, i })).filter(({ l }) => l.world === w.id);
-  const section = document.createElement('section');
+  const items = LESSONS.filter((l) => l.world === w.id);
+  const section = document.createElement('details'); // a world that is still locked stays folded, so the page is short
   section.className = 'world';
+  section.open = unfolded[w.id] ?? items.some(isUnlocked);
+  section.ontoggle = () => { unfolded[w.id] = section.open; };
   section.style.setProperty('--w', COLORS[w.id]);
-  const earned = items.reduce((n, { l }) => n + (state.stars[l.id] || 0), 0);
-  section.innerHTML = `<h3><span>${w.icon} ${local(w)}</span><span>⭐ ${earned}/${items.length * 3}</span></h3><div class="trail" style="height:${items.length * STEP + 26}px"></div>`;
+  const earned = items.reduce((n, l) => n + (state.stars[l.id] || 0), 0);
+  section.innerHTML = `<summary><h3><span>${w.icon} ${local(w)}</span><span>${items.some(isUnlocked) ? `⭐ ${earned}/${items.length * 3}` : '🔒'}</span></h3></summary><div class="trail" style="height:${items.length * STEP + 26}px"></div>`;
   const trail = section.lastChild;
   const points = items.map((_, k) => [items.length === 1 ? 50 : CURVE[k % CURVE.length], k * STEP + 48]);
   if (points.length > 1) {
     const d = points.map(([x, y], k) => (k ? `C${points[k - 1][0]} ${y - STEP / 2} ${x} ${y - STEP / 2} ${x} ${y}` : `M${x} ${y}`)).join(' ');
     trail.innerHTML = `<svg viewBox="0 0 100 ${items.length * STEP + 26}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
   }
-  items.forEach(({ l, i }, k) => {
-    const open = isUnlocked(i);
+  items.forEach((l, k) => {
+    const open = isUnlocked(l);
+    const locked = open ? '' : t('locked').replace('{n}', local(l.id === 'free' ? LESSONS[0] : lessonBefore(l)));
     const b = document.createElement('button');
     b.className = 'lesson' + (l === current ? ' current' : '') + (state.stars[l.id] === 3 ? ' gold' : '');
     b.dataset.id = l.id;
     b.style.left = points[k][0] + '%';
     b.style.top = k * STEP + 'px';
-    b.disabled = !open;
-    if (!open) b.title = t('locked');
+    b.setAttribute('aria-disabled', String(!open));
     const stars = state.stars[l.id] || 0;
     const sub = l.id === 'free' ? `🏅 ${state.best.free || 0}` : open ? starText(stars) : '';
-    b.setAttribute('aria-label', `${local(l)}${open ? `, ${stars}/3 ${t('stars')}` : `, ${t('locked')}`}`);
+    b.setAttribute('aria-label', `${local(l)}${open ? `, ${stars}/3 ${t('stars')}` : `, ${locked}`}`);
     b.innerHTML = `<span class="dot">${open ? l.icon : '🔒'}${state.medals[l.id] ? `<i class="medal">${store.MEDALS[state.medals[l.id]] || ''}</i>` : ''}</span><span class="name">${local(l)}</span><span class="stars">${sub}</span>`;
-    b.onclick = () => nav.start(l);
+    b.onclick = () => (open ? nav.start(l) : toast(`🔒 ${locked}`));
     trail.append(b);
   });
   return section;

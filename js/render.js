@@ -7,8 +7,10 @@ const COLORS = ['#ff7a1a', '#3f7cff', '#22b56b', '#ff5d8f', '#ffc933'];
 // One mood per world: sky top/bottom, far hill, near hill, cloud, note lines and labels.
 const THEMES = {
   steps: { sky: ['#7fd0ff', '#e6f6ff'], far: '#b7e6b4', near: '#7fd08a', cloud: 'rgba(255,255,255,.85)', line: '29,85,201', text: '#143a8c' },
+  fingers: { sky: ['#6fe0d8', '#e9fff4'], far: '#9fdcc4', near: '#5cbfa6', cloud: 'rgba(255,255,255,.85)', line: '10,96,104', text: '#0b4a55' },
   scales: { sky: ['#ffb36b', '#ffe9cf'], far: '#f7a98a', near: '#d9775f', cloud: 'rgba(255,255,255,.7)', line: '122,52,20', text: '#6b2a0c' },
   songs: { sky: ['#a99bff', '#ffdff0'], far: '#b9a2f2', near: '#8d74dd', cloud: 'rgba(255,255,255,.75)', line: '60,36,140', text: '#38208a' },
+  pieces: { sky: ['#ff9fb5', '#fff0dc'], far: '#f2a7a0', near: '#c96a7f', cloud: 'rgba(255,255,255,.75)', line: '128,24,64', text: '#6d1238' },
   sky: { sky: ['#101b4d', '#4a3f9f'], far: '#2a2f78', near: '#1c2160', cloud: 'rgba(255,255,255,.16)', line: '200,215,255', text: '#e4ecff', stars: true },
 };
 const PILLARS = [['#ff8f3f', '#e06200'], ['#5b8dff', '#2f5fd0'], ['#3cc883', '#1b9457'], ['#ff7fa6', '#d94a78'], ['#ffd04f', '#dba000']];
