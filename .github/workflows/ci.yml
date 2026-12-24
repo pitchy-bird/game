@@ -38,8 +38,15 @@ jobs:
       - run: npm run android
         env:
           VERSION_CODE: ${{ github.run_number }}
-      - run: ./gradlew assembleDebug bundleRelease --no-daemon
+      # One debug key for every build, so that a new test APK installs over the old one and progress is kept.
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/.android/debug.keystore
+          key: debug-keystore-v1
+      - run: mkdir -p /home/runner/.android && ./gradlew assembleDebug bundleRelease --no-daemon
         working-directory: android
+        env:
+          ANDROID_USER_HOME: /home/runner/.android
       - name: Check APK contents
         run: |
           apk=android/app/build/outputs/apk/debug/app-debug.apk
