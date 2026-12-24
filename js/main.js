@@ -15,6 +15,7 @@ import { onMicLost } from './audio.js';
 nav.start = startLesson;
 nav.refresh = renderHome;
 nav.tuner = openTuner;
+nav.hold = openHold;
 nav.newSong = () => openComposer();
 nav.openSong = openSong;
 nav.home = () => {

@@ -246,6 +246,7 @@ function finish() {
   const before = store.totalStars(state);
   const goalBefore = store.goalReached(state);
   const medalBefore = state.medals[lesson.id] || 0;
+  const wholePlan = g.cleared > 0 && store.planStep(state, 'lesson');
   const fresh = store.recordGame(state, g);
   const medal = (state.medals[lesson.id] || 0) > medalBefore ? state.medals[lesson.id] : 0;
   const gifts = newRewards(before, store.totalStars(state));
@@ -256,7 +257,7 @@ function finish() {
   const good = g.won || !lesson.notes;
   if (settings.sound) audio.playNotes((good ? [72, 76, 79, 84] : [67, 62]).map(midiToFreq), 0.22, 0.25);
   const goal = !goalBefore && store.goalReached(state);
-  if (g.stars === 3 || gifts.length || goal) confetti();
+  if (g.stars === 3 || gifts.length || goal || wholePlan) confetti();
   const mistuned = settings.anyOctave ? 0 : g.mistuned; // a singer has no strings to tune
   const weak = store.weakNotes(state).map((w) => `<li><b>${label(w.midi)}</b> ${leanText(w.off)}</li>`).join('');
   const next = lesson.extra || !lesson.notes || !g.stars ? null : LESSONS[LESSONS.indexOf(lesson) + 1];
@@ -273,6 +274,7 @@ function finish() {
     <h2>${t(title)}</h2>
     <dl class="tiles"><div><dt>${t('score')}</dt><dd>${g.score}</dd></div><div><dt>${t('cleared')}</dt><dd>${g.cleared}${lesson.notes ? '/' + g.total : ''}</dd></div><div><dt>${t('inTune')}</dt><dd>${g.precise}</dd></div></dl>
     ${goal ? `<p class="gift">🎉 ${t('dailyGoal')}: <b>${t('goalDone')}</b></p>` : ''}
+    ${wholePlan ? `<p class="gift">🧩 <b>${t('planDone')}</b></p>` : ''}
     ${medal ? `<p class="gift">${store.MEDALS[medal]} <b>${t('medals')[medal]}</b></p>` : ''}
     ${record ? `<p class="gift">🏅 <b>${t('record')}</b></p>` : ''}
     ${gifts.map((r) => `<p class="gift">🎁 ${t('newReward')} <b>${local(r)}</b></p>`).join('')}

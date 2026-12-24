@@ -4,7 +4,7 @@ import { show, confetti } from './ui.js';
 import { withMic } from './mic.js';
 import { LEVELS } from './lessons.js';
 import { STRINGS_MIDI, midiToFreq, freqToMidi, centsOff, parseNote } from './notes.js';
-import { newlyAwarded } from './panels.js';
+import { newlyAwarded, stepDone } from './panels.js';
 import { staffSvg, boardSvg } from './staff.js';
 import * as store from './storage.js';
 import * as audio from './audio.js';
@@ -71,6 +71,8 @@ export const openTuner = () => withMic(() => {
       if (tuned.size < STRINGS_MIDI.length && $('dialHint').textContent !== hint) $('dialHint').textContent = hint;
       if (steady > 0.6 && !tuned.has(target)) {
         tuned.add(target);
+        stepDone('tuner');
+        persist();
         paintButtons();
         if (tuned.size === STRINGS_MIDI.length) {
           $('dialHint').textContent = t('allTuned');
@@ -119,6 +121,7 @@ export const openHold = () => withMic(() => {
     if (held >= 0.5) {
       state.hold[note] = Math.max(state.hold[note] || 0, Math.round(held * 10) / 10);
       store.recordPractice(state, { gates: won ? 1 : 0, precise: won ? 1 : 0, seconds: held, tries: 1 });
+      if (won) stepDone('hold');
       newlyAwarded();
       persist();
     }

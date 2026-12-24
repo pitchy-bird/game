@@ -6,7 +6,7 @@ import { STRINGS } from '../js/i18n.js';
 import { Game, TOP, BOTTOM, BIRD_R } from '../js/game.js';
 import { LESSONS, LEVELS, WORLDS, rangeFor, weakLesson, parseSong, songCode, songLesson, cleanSongs } from '../js/lessons.js';
 import { midiToFreq } from '../js/notes.js';
-import { load, save, recordGame, recordNote, recordPractice, weakNotes, defaults, currentStreak, totalStars, weekSummary, awardNew } from '../js/storage.js';
+import { load, save, recordGame, recordNote, recordPractice, weakNotes, defaults, currentStreak, totalStars, weekSummary, awardNew, planStep, planDone } from '../js/storage.js';
 import { loadProfiles, saveProfiles, removeProfile, profileKey, exportCode, importCode } from '../js/profiles.js';
 import { newRewards } from '../js/rewards.js';
 
@@ -195,6 +195,21 @@ test('own songs: codes round-trip, bad input is refused, saved data is cleaned',
   assert.deepEqual(cleaned.map((s) => s.name), ['bLay lay/b']);
   const g = play(new Game({ lesson: songLesson(cleaned[0]) }));
   assert.ok(g.won && g.stars === 3);
+});
+
+test('the three steps of a practice are ticked off once a day', () => {
+  const s = defaults();
+  assert.equal(planStep(s, 'hold', '2027-01-01'), false);
+  assert.equal(planStep(s, 'hold', '2027-01-01'), false);
+  assert.equal(planStep(s, 'tuner', '2027-01-01'), false);
+  assert.equal(planStep(s, 'lesson', '2027-01-01'), true);
+  assert.equal(planStep(s, 'lesson', '2027-01-01'), false);
+  assert.ok(awardNew(s).some((a) => a.id === 'plan'));
+  assert.deepEqual(planDone(s, '2027-01-02'), []);
+  planStep(s, 'lesson', '2027-01-02');
+  assert.deepEqual([planDone(s, '2027-01-02'), s.plan.full], [['lesson'], 1]);
+  const damaged = load({ getItem: () => JSON.stringify({ plan: { day: '2027-01-02', done: ['x', 'hold'], full: -3 } }) });
+  assert.deepEqual(damaged.plan, { day: '2027-01-02', done: ['hold'], full: 0 });
 });
 
 test('medals follow the hardest level with 3 stars', () => {

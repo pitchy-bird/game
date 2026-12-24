@@ -55,6 +55,11 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--yellow); outlin
 .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffb05c, #ff7a1a); border-radius: 99px; transition: width .5s; }
 .bar i.fill { width: 100%; transform-origin: left; transition: none; animation: fill 1.8s linear; }
 @keyframes fill { from { transform: scaleX(0); } }
+.plan { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px -4px 10px; }
+.plan button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 64px; margin: 0 4px; padding: 6px 2px; border-radius: 16px; background: #eaf1ff; color: var(--navy); font-size: .85rem; line-height: 1.2; }
+.plan span { font-size: 1.4rem; line-height: 1.3; }
+.plan .next-step { background: #fff0d6; box-shadow: inset 0 0 0 3px var(--orange); }
+.plan .done { background: #e2f7ea; }
 .week { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
 .week li { border-radius: 14px; padding: 5px 0; }
 .week li.today { background: #fff3dd; }
@@ -128,6 +133,7 @@ footer a { color: var(--blue); }
   .next small { max-width: none; }
   .progress { top: 0; left: 0; right: 0; height: 5px; }
 }
+@media (max-width: 340px) { .tile { font-size: .68rem; } }
 @media (max-width: 380px) { .staff { width: 64px; } .board-pic { width: 58px; } .next { min-width: 146px; } .tuner { gap: 8px; padding: 8px 10px; } .pill { padding: 8px 9px; } .round { width: 46px; height: 46px; } }
 
 /* tools */
