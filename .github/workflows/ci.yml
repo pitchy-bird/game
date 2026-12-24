@@ -51,7 +51,7 @@ jobs:
         run: |
           apk=android/app/build/outputs/apk/debug/app-debug.apk
           unzip -l "$apk" > files.txt
-          for f in index.html js/main.js js/audio.js css/style.css icons/icon.svg; do grep -q "assets/public/$f" files.txt; done
+          for f in index.html js/main.js js/audio.js css/style.css icons/icon.svg icons/logo.svg; do grep -q "assets/public/$f" files.txt; done
           aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt
           "$aapt" dump badging "$apk" | tee badging.txt | grep -E "^package|sdkVersion|targetSdk|uses-permission|application-label:"
           grep -q "android.permission.RECORD_AUDIO" badging.txt

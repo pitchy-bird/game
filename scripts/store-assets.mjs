@@ -81,9 +81,13 @@ await page.evaluate(async () => {
   c.save(); c.translate(250, 260); c.rotate(-0.12); c.scale(6, 6);
   drawBird(c, { color: 'yellow', outfit: 'headphones', singing: true, time: 1 });
   c.restore();
+  const logo = new Image();
+  logo.src = '/icons/logo.svg';
+  await logo.decode();
+  c.drawImage(logo, 505, 62, 92, 108);
   c.font = '900 104px Nunito';
-  c.fillStyle = '#fff'; c.fillText('Pitchy', 510, 250);
-  c.fillStyle = '#ffb05c'; c.fillText('Bird', 510, 350);
+  c.fillStyle = '#fff'; c.fillText('Pitchy', 510, 285);
+  c.fillStyle = '#ffb05c'; c.fillText('Bird', 510, 385);
 });
 await page.screenshot({ path: 'store/feature.png' });
 console.log(app.errors);
