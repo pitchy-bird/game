@@ -211,10 +211,19 @@ function frame(now) {
   else raf = requestAnimationFrame(frame);
 }
 
+const shown = {};
+/** Touches the page only when something changed: every touch costs a slow phone a new layout. */
+function put(id, value) {
+  if (shown[id] === value) return;
+  shown[id] = value;
+  if (id === 'lessonBar' || id === 'needle') $(id).style.transform = value;
+  else $(id).textContent = value;
+}
+
 function hud(freq, listening) {
-  $('hearts').textContent = game.practice ? '🧘' : '❤️'.repeat(game.lives) || '💔';
-  $('score').textContent = game.lesson.notes ? `${game.passed}/${game.total} · ⭐${game.score}` : `⭐${game.score}`;
-  $('lessonBar').style.width = game.lesson.notes ? (game.passed / game.total) * 100 + '%' : 0;
+  put('hearts', game.practice ? '🧘' : '❤️'.repeat(game.lives) || '💔');
+  put('score', game.lesson.notes ? `${game.passed}/${game.total} · ⭐${game.score}` : `⭐${game.score}`);
+  put('lessonBar', game.lesson.notes ? `scaleX(${(game.passed / game.total).toFixed(3)})` : 'scaleX(0)');
   const target = game.target;
   let hint = t(listening ? 'listening' : game.waiting ? 'waiting' : 'silent');
   let cents = null;
@@ -223,9 +232,9 @@ function hud(freq, listening) {
     hint = Math.abs(cents) <= game.level.tolerance ? t('great') : cents < 0 ? t('higher') : t('lower');
     if (Math.abs(cents) > game.level.tolerance && Math.abs(cents) < 100) hint += ` (${Math.round(Math.abs(cents))} ${t('cents')})`;
   }
-  $('heard').textContent = freq > 0 ? label(freqToMidi(freq)) : '—';
-  $('hint').textContent = hint;
-  $('needle').style.left = 50 + Math.max(-48, Math.min(48, cents ?? 0)) + '%';
+  put('heard', freq > 0 ? label(freqToMidi(freq)) : '—');
+  put('hint', hint);
+  put('needle', `translateX(${Math.round(Math.max(-48, Math.min(48, cents ?? 0)))}%)`);
   $('needle').classList.toggle('off', cents === null);
 }
 
