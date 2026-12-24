@@ -18,6 +18,7 @@ let sounding = []; // notes scheduled or playing
 let onLost = null;
 const NOISY = 0.045;
 const tracker = new PitchTracker();
+let level = 0; // loudness of the latest frame
 
 export const isOpen = () => !!stream;
 export const isCalibrated = () => gate !== null;
@@ -78,6 +79,7 @@ export async function calibrate(ms = 1800) {
 export function readPitch(aim = null, anyOctave = false) {
   if (!analyser) return -1;
   analyser.getFloatTimeDomainData(buf);
+  level = rms(buf);
   const options = { gate: gate ?? 0.01, minHz: anyOctave ? LOW_VOICE_HZ : MIN_HZ };
   if (isMuted() || drone) {
     const now = performance.now();
@@ -93,9 +95,18 @@ export function readPitch(aim = null, anyOctave = false) {
   return freq > 0 && anyOctave && aim !== null ? nearestOctave(freq, aim) : freq;
 }
 
+/** Loudness of the latest frame, for the test report. */
+export const loudness = () => level;
+/** One line about the microphone and the sound output, for the test report. */
+export function soundInfo() {
+  const s = stream?.getAudioTracks()[0]?.getSettings?.() || {};
+  const n = (v, digits = 3) => (typeof v === 'number' ? v.toFixed(digits) : '?');
+  return `gate ${n(gate)} rate ${ctx?.sampleRate} latency ${n(ctx?.outputLatency)} echo ${n(echo.lag, 0)}ms drone ${n(droneEcho.level)}@${n(droneVolume, 2)} agc ${s.autoGainControl} ns ${s.noiseSuppression} ec ${s.echoCancellation}`;
+}
+
 function hearDrone(raw, now) {
   const learning = !droneEcho.ready;
-  droneEcho.hear(raw, rms(buf), now, echo.lag ? echoDelay() : 400); // the delay is not known yet: allow for a slow phone
+  droneEcho.hear(raw, level, now, echo.lag ? echoDelay() : 400); // the delay is not known yet: allow for a slow phone
   if (!learning || !droneEcho.ready || droneEcho.level < LOUD_ECHO * 1.2 || droneVolume < 0.06) return;
   droneVolume = Math.max(0.05, droneVolume * LOUD_ECHO / droneEcho.level);
   drone.amp.gain.setTargetAtTime(droneVolume, ctx.currentTime, 0.03);

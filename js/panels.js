@@ -1,5 +1,5 @@
 // Dialogs: tutorial, settings, awards, wardrobe and the weekly report.
-import { $, t, state, settings, persist, resetProgress, label, local, nav, profiles, playerName, switchProfile, addProfile, renameProfile, deleteProfile, starsOf, restore, leanText } from './app.js';
+import { VERSION, $, t, state, settings, persist, resetProgress, label, local, nav, profiles, playerName, switchProfile, addProfile, renameProfile, deleteProfile, starsOf, restore, leanText } from './app.js';
 import { exportCode, PROFILES_MAX } from './profiles.js';
 import { modal, closeModal } from './ui.js';
 import { BIRD_COLORS, OUTFITS } from './rewards.js';
@@ -7,6 +7,7 @@ import { weakLesson, cleanName } from './lessons.js';
 import { setTuning } from './notes.js';
 import { forgetCalibration } from './audio.js';
 import * as store from './storage.js';
+import { rounds, forget } from './trace.js';
 
 const done = () => { closeModal(); nav.refresh(); };
 
@@ -55,7 +56,7 @@ export function openSettings() {
     ['unlockAll', 'unlockAll', yesNo],
   ];
   const scroll = $('sheet').querySelector('.settings') ? $('sheet').scrollTop : 0;
-  modal(`<h2>${t('settings')}</h2><div class="actions top"><button class="btn" id="players">👥 ${t('players')}</button><button class="btn" id="transfer">📲 ${t('transferShort')}</button></div><div class="settings"></div><div class="actions"><button class="btn" id="recalibrate">${t('recalibrate')}</button><button class="btn danger" id="reset">${t('reset')}</button></div>`, [[t('close'), done, true]], done);
+  modal(`<h2>${t('settings')}</h2><div class="actions top"><button class="btn" id="players">👥 ${t('players')}</button><button class="btn" id="transfer">📲 ${t('transferShort')}</button></div><div class="settings"></div><div class="actions"><button class="btn" id="recalibrate">${t('recalibrate')}</button><button class="btn" id="testReport">📋 ${t('testReport')}</button><button class="btn danger" id="reset">${t('reset')}</button></div><p class="note">Pitchy Bird ${VERSION}</p>`, [[t('close'), done, true]], done);
   for (const [title, key, options, why] of groups) {
     const wrap = document.createElement('div');
     wrap.className = 'setting';
@@ -81,9 +82,10 @@ export function openSettings() {
   }
   $('players').onclick = openPlayers;
   $('transfer').onclick = openTransfer;
+  $('testReport').onclick = openTestReport;
   $('recalibrate').onclick = () => { forgetCalibration(); toast(t('recalibrated')); };
   $('reset').onclick = () => modal(`<div class="big">🗑️</div><p>${t('resetSure')}</p>`,
-    [[t('resetYes'), () => { resetProgress(); done(); }], [t('cancel'), openSettings, true]], openSettings);
+    [[t('resetYes'), () => { resetProgress(); forget(); done(); }], [t('cancel'), openSettings, true]], openSettings);
   $('sheet').scrollTop = scroll;
 }
 
@@ -107,17 +109,30 @@ export function openPlayers() {
   if ($('deletePlayer')) $('deletePlayer').onclick = () => modal(`<div class="big">🗑️</div><p>${t('resetSure')}</p>`, [[t('resetYes'), deleteProfile], [t('cancel'), openPlayers, true]], openPlayers);
 }
 
+async function copy(field) {
+  field.select();
+  try { await navigator.clipboard.writeText(field.value); } catch { document.execCommand('copy'); }
+  toast(t('copied'));
+}
+
+/* ---------- test report for the developer ---------- */
+
+export function openTestReport() {
+  const list = rounds();
+  modal(`<h2>📋 ${t('testReport')}</h2><p>${t(list.length ? 'testReportWhy' : 'testReportEmpty')}</p>
+    ${list.length ? `<textarea class="field code" id="reportOut" readonly rows="10" aria-label="${t('testReport')}"></textarea><button class="btn primary" id="copyReport">📋 ${t('copy')}</button>` : ''}`, [[t('close'), openSettings]], openSettings);
+  if (!list.length) return;
+  $('reportOut').value = [`Pitchy Bird ${VERSION} ${navigator.userAgent}`, ...list].join('\n\n');
+  $('copyReport').onclick = () => copy($('reportOut'));
+}
+
 function openTransfer() {
   modal(`<h2>📲 ${t('transfer')}</h2><p>${t('transferWhy')}</p>
     <label class="setting"><b>${t('transferOut')}</b><textarea class="field code" id="codeOut" readonly rows="3">${exportCode(state)}</textarea></label>
     <button class="btn" id="copyCode">📋 ${t('copy')}</button>
     <label class="setting"><b>${t('transferIn')}</b><textarea class="field code" id="codeIn" rows="3" autocomplete="off" spellcheck="false"></textarea></label>
     <button class="btn" id="useCode">📥 ${t('restore')}</button>`, [[t('close'), done, true]], done);
-  $('copyCode').onclick = async () => {
-    $('codeOut').select();
-    try { await navigator.clipboard.writeText($('codeOut').value); } catch { document.execCommand('copy'); }
-    toast(t('copied'));
-  };
+  $('copyCode').onclick = () => copy($('codeOut'));
   $('useCode').onclick = () => { if (!restore($('codeIn').value)) toast(t('codeBad')); };
 }
 

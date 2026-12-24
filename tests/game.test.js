@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { Trace } from '../js/trace.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { STRINGS } from '../js/i18n.js';
@@ -174,7 +175,9 @@ test('the offline list names every app file', () => {
   const sw = readFileSync('sw.js', 'utf8');
   for (const dir of ['js', 'css', 'fonts'])
     for (const file of readdirSync(dir)) if (!file.endsWith('.txt')) assert.ok(sw.includes(`'${dir}/${file}'`), `${dir}/${file}`);
-  assert.ok(sw.includes(`pitchybird-${JSON.parse(readFileSync('package.json', 'utf8')).version}'`));
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+  assert.ok(sw.includes(`pitchybird-${version}'`));
+  assert.ok(readFileSync('js/app.js', 'utf8').includes(`VERSION = '${version}'`));
 });
 
 test('both languages have the same texts', () => {
@@ -296,4 +299,25 @@ test('a violin that is out of tune is told apart from a wrong finger', () => {
   assert.ok(Math.abs(round(() => 25) - 25) < 2);
   assert.equal(round(() => 5), 0);
   assert.equal(round((n) => (n === 66 ? -35 : 2)), 0);
+});
+
+test('the test report tells what was asked for and what was heard', () => {
+  const g = new Game({ lesson: LESSONS[1], level: 'easy', practice: true });
+  const trace = new Trace('round', 45);
+  const play = (seconds, note, deaf = false) => {
+    for (let s = 0; s < seconds; s += DT) {
+      const freq = note ? midiToFreq(note) : -1;
+      trace.frame(DT, g.target, { freq, level: note ? 0.1 : 0.004, deaf });
+      g.update(DT, freq, deaf);
+    }
+  };
+  const first = g.target;
+  play(0.5, 0, true);
+  play(1, 0);
+  play(1, first.note + 7);
+  for (let i = 0; i < 2000 && g.target === first; i++) play(DT, first.note + 0.1);
+  const text = trace.text(['device']);
+  const row = text.split('\n').find((l) => l.startsWith('1 '));
+  assert.match(text, /^# round\ndevice\nframes \d+ fps 60 ms 17\/17\/17\n/);
+  assert.match(row, /^1 D4 ok .*right \d+ from 2\d\d\d \| cents \+10~0 \| other A4 1\d\d\d \| silent 1\d\d\d deaf 5\d\d breaks 0 \| level 0\.100\/0\.004$/);
 });

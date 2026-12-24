@@ -4,6 +4,8 @@ import { STRINGS } from './i18n.js';
 import { loadProfiles, saveProfiles, profileKey, removeProfile, importCode } from './profiles.js';
 import * as store from './storage.js';
 
+export const VERSION = '0.5.3';
+
 let area = null;
 try { area = window.localStorage; } catch { /* blocked */ }
 
