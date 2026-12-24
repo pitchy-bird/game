@@ -288,14 +288,26 @@ const scenarios = {
       if (tone === 'always') await shot(page, 'practice-tone');
       await page.click('#sheet > .actions .primary');
       await page.waitForFunction(() => window.__loudness?.() > 0.01);
-      await page.waitForTimeout(900);
-      assert.equal(await loudness() > 0.005, tone !== 'short', `${tone}: after 0.9 s`);
-      await page.waitForTimeout(1600);
-      assert.equal(await loudness() > 0.005, tone === 'always', `${tone}: after 2.5 s`);
-      await page.waitForTimeout(5000);
+      for (const [wait, at, sounding] of [[1300, 1.3, true], [1700, 3, tone !== 'short'], [2300, 5.3, tone === 'always']]) {
+        await page.waitForTimeout(wait);
+        assert.equal(await loudness() > 0.005, sounding, `${tone}: after ${at} s`);
+      }
+      await page.waitForTimeout(2500);
       assert.match(await score(), /^0\//, `${tone}: the gate opened by itself`);
+      // The mute button cuts the note at once, in the middle of the round.
+      await page.click('#muteBtn');
+      await page.waitForTimeout(500);
+      assert.ok(await loudness() < 0.001, `${tone}: muted`);
+      assert.equal(await page.textContent('#muteBtn'), '🔇');
+      await page.click('#listenBtn'); // still heard when asked for
+      await page.waitForTimeout(500);
+      assert.ok(await loudness() > 0.005, `${tone}: asked for`);
+      await page.click('#muteBtn');
+      await page.waitForTimeout(500);
+      assert.ok(await loudness() > 0.005, `${tone}: on again`);
+      if (tone === 'always') await shot(page, 'practice-mute');
       await page.evaluate(() => { window.__mode = 'follow'; });
-      await page.waitForFunction(() => /^[2-9]\//.test(document.getElementById('score').textContent), null, { timeout: 25000 });
+      await page.waitForFunction(() => /^[2-9]\//.test(document.getElementById('score').textContent), null, { timeout: 40000 });
       if (tone === 'always') {
         await page.click('#pauseBtn');
         await page.waitForTimeout(600);
