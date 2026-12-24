@@ -48,6 +48,18 @@ test('tracker follows a real note change quickly', () => {
   assert.ok(Math.abs(v - 587.33) < 1);
 });
 
+test('the tracker reacts as fast on a phone that draws few frames', () => {
+  const t = new PitchTracker();
+  const frames = (freq, wanted, dt) => { for (let i = 1; ; i++) { const v = t.push(freq, dt); if (wanted < 0 ? v < 0 : Math.abs(v - wanted) < 1) return i; } };
+  frames(440, 440, 0.07);
+  t.push(440, 0.07);
+  t.push(440, 0.07);
+  assert.ok(Math.abs(t.push(880, 0.07) - 440) < 1); // one glitch is still ignored
+  t.push(440, 0.07);
+  assert.ok(frames(587.33, 587.33, 0.07) <= 2);
+  assert.ok(frames(-1, -1, 0.07) <= 3);
+});
+
 test('noise gate is clamped', () => {
   assert.equal(gateFromNoise([0, 0, 0]), 0.006);
   assert.equal(gateFromNoise([0.5, 0.5]), 0.05);
@@ -142,7 +154,7 @@ test('the third finger over its own open string is judged by how that open strin
   const alone = tone(midiToFreq(G3), { harmonics: [1, 0.5, 0.6, 0.2] });
   const third = tone(midiToFreq(G4), { harmonics: [1, 0.6, 0.4], amp: 0.25 });
   const both = alone.map((v, i) => v + third[i]);
-  const heard = (ear, sound) => { let f; for (let i = 0; i < 20; i++) f = detectNote(sound, SR, G4, { ear }); return Math.round((centsOff(f, G3)) / 100); };
+  const heard = (ear, sound) => { let f; for (let i = 0; i < 20; i++) f = detectNote(sound, SR, G4, { ear }); return Math.abs(Math.round(centsOff(f, G3) / 100)); };
   assert.equal(heard(new Ear(), both), 0); // unknown violin: rather the open string
   const ear = new Ear();
   for (let i = 0; i < 40; i++) detectNote(alone, SR, G3, { ear });

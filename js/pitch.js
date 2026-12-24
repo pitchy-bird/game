@@ -14,38 +14,77 @@ export function rms(buf) {
 const ROUGH = 0.45;
 const REST = 0.3; // share of the sound that must remain after a string is taken out
 let scratch = new Float32Array(0);
+let small = new Float32Array(0);
+
+/** Averages neighbouring samples: the search for the period needs only a fraction of them. */
+function thin(buf, by) {
+  if (by === 1) return buf;
+  const n = Math.floor(buf.length / by);
+  if (small.length !== n) small = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    for (let k = 0; k < by; k++) sum += buf[i * by + k];
+    small[i] = sum;
+  }
+  return small;
+}
+
+/** How much the sound differs from itself `lag` samples later. */
+function difference(buf, lag, win) {
+  let sum = 0;
+  for (let i = 0; i < win; i++) {
+    const x = buf[i] - buf[i + lag];
+    sum += x * x;
+  }
+  return sum;
+}
 
 export function detectPitch(buf, sampleRate, { gate = 0.01, threshold = 0.15, minHz = MIN_HZ, rough = 0 } = {}) {
   if (rms(buf) < gate) return -1;
-  const maxTau = Math.min(Math.floor(sampleRate / minHz) + 2, buf.length >> 1);
-  const minTau = Math.max(2, Math.floor(sampleRate / MAX_HZ));
-  const win = buf.length - maxTau;
+  // First a coarse search for the period with fewer samples, then its exact length with all of them.
+  const by = Math.max(1, Math.floor(sampleRate / 22000));
+  const coarse = thin(buf, by);
+  const maxTau = Math.min(Math.floor(sampleRate / by / minHz) + 2, coarse.length >> 1);
+  const minTau = Math.max(2, Math.floor(sampleRate / by / MAX_HZ));
+  const win = coarse.length - maxTau;
   if (scratch.length < maxTau) scratch = new Float32Array(maxTau);
   const d = scratch;
   d[0] = 1;
   let running = 0;
   let tau = -1;
   for (let t = 1; t < maxTau; t++) {
-    let sum = 0;
-    for (let i = 0; i < win; i++) {
-      const x = buf[i] - buf[i + t];
-      sum += x * x;
-    }
+    const sum = difference(coarse, t, win);
     running += sum;
     d[t] = running ? (sum * t) / running : 1;
     // The first dip below the threshold is the period: stop once it starts to rise again.
-    if (t > minTau && d[t - 1] < threshold && d[t] >= d[t - 1]) {
+    if (t > minTau && d[t] >= d[t - 1] && bottom(d, t - 1) < threshold) {
       tau = t - 1;
       break;
     }
   }
   if (tau < 0 && rough) tau = deepest(d, minTau, maxTau, rough);
   if (tau < 0) return -1;
-  const a = d[tau - 1], b = d[tau], c = d[tau + 1];
-  const den = a - 2 * b + c;
-  const refined = den ? tau + (a - c) / (2 * den) : tau;
-  const freq = sampleRate / refined;
+  const freq = sampleRate / exact(buf, tau * by, by);
   return freq >= minHz && freq <= MAX_HZ ? freq : -1;
+}
+
+/** Depth of a dip whose lowest point may lie between two samples. */
+function bottom(d, t) {
+  const [a, b, c] = [d[t - 1], d[t], d[t + 1]];
+  const den = a - 2 * b + c;
+  return a > b && den > 0 ? b - (a - c) ** 2 / (8 * den) : b;
+}
+
+/** The lowest point near `tau`, between samples. */
+function exact(buf, tau, by) {
+  const win = buf.length - tau - by - 2;
+  const near = [];
+  for (let t = tau - by - 1; t <= tau + by + 1; t++) near.push(difference(buf, t, win));
+  let k = 1;
+  for (let i = 1; i < near.length - 1; i++) if (near[i] < near[k]) k = i;
+  const [a, b, c] = [near[k - 1], near[k], near[k + 1]];
+  const den = a - 2 * b + c;
+  return tau - by - 1 + k + (den > 0 ? Math.max(-1, Math.min(1, (a - c) / (2 * den))) : 0);
 }
 
 /** A scratchy bow leaves no clean dip: take the deepest one, or an earlier one that is almost as deep. */
@@ -53,16 +92,14 @@ function deepest(d, from, to, limit) {
   let least = limit;
   for (let t = from + 1; t < to - 1; t++) if (d[t] < least) least = d[t];
   if (least === limit) return -1;
-  for (let t = from + 1; t < to - 1; t++) if (d[t] <= least + 0.05 && d[t] <= d[t - 1] && d[t] <= d[t + 1]) return t;
+  for (let t = from + 1; t < to - 1; t++) if (bottom(d, t) <= least + 0.05 && d[t] <= d[t - 1] && d[t] <= d[t + 1]) return t;
   return -1;
 }
 
+const HOLD = 0.11; // seconds a note is kept through a gap
+
 export class PitchTracker {
-  constructor({ size = 5, holdFrames = 6 } = {}) {
-    this.size = size;
-    this.holdFrames = holdFrames;
-    this.reset();
-  }
+  constructor() { this.reset(); }
 
   reset() {
     this.history = [];
@@ -70,15 +107,16 @@ export class PitchTracker {
     this.value = -1;
   }
 
-  /** Feed a raw frequency (or -1); returns the stable frequency (or -1). */
-  push(freq) {
+  /** Feed a raw frequency (or -1) and the seconds since the last one; returns the stable frequency (or -1). */
+  push(freq, dt = 1 / 60) {
     if (freq <= 0) {
-      if (++this.silent > this.holdFrames) this.reset();
+      this.silent += dt;
+      if (this.silent > HOLD) this.reset();
       return this.value;
     }
     this.silent = 0;
     this.history.push(freqToMidi(freq));
-    if (this.history.length > this.size) this.history.shift();
+    while (this.history.length > (dt > 0.03 ? 3 : 5)) this.history.shift();
     const sorted = [...this.history].sort((x, y) => x - y);
     const median = sorted[sorted.length >> 1];
     const prev = this.value > 0 ? freqToMidi(this.value) : null;

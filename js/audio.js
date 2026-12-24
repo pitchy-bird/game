@@ -20,6 +20,7 @@ let onLost = null;
 const NOISY = 0.045;
 const tracker = new PitchTracker();
 const ear = new Ear(); // what this violin's open strings sound like
+let lastRead = 0;
 let level = 0; // loudness of the latest frame
 
 export const isOpen = () => !!stream;
@@ -84,6 +85,8 @@ export function readPitch(aim = null, anyOctave = false) {
   level = rms(buf);
   const options = { ear, gate: gate ?? 0.01, minHz: anyOctave ? LOW_VOICE_HZ : MIN_HZ };
   const now = performance.now();
+  const dt = Math.min(0.2, (now - lastRead) / 1000);
+  lastRead = now;
   if (echo.note && (drone || isMuted())) echo.hear(detectPitch(buf, ctx.sampleRate, options), now);
   let sound = buf;
   if (drone) sound = withoutDrone(now);
@@ -91,7 +94,7 @@ export function readPitch(aim = null, anyOctave = false) {
   if (drone && own.alone) tracker.reset();
   // What is left of the app's own note must not pass for the wanted note behind another string.
   const single = aim === null || anyOctave || (drone && sound && rms(sound) < own.level * 3);
-  const freq = tracker.push(!sound ? -1 : single ? detectPitch(sound, ctx.sampleRate, options) : detectNote(sound, ctx.sampleRate, aim, options));
+  const freq = tracker.push(!sound ? -1 : single ? detectPitch(sound, ctx.sampleRate, options) : detectNote(sound, ctx.sampleRate, aim, options), dt);
   return freq > 0 && anyOctave && aim !== null ? nearestOctave(freq, aim) : freq;
 }
 
