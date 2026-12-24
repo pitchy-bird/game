@@ -112,7 +112,7 @@ function fit() {
   if (game) game.width = renderer.width;
 }
 
-const PRACTICE_NOTE = { short: 2, long: 4 }; // seconds
+const PRACTICE_NOTE = { short: 1.4, long: 2.8 }; // seconds
 
 /** Sounds the wanted note. In the game it is always short, because the gates do not wait. */
 function hear(midi) {
