@@ -288,7 +288,7 @@ const scenarios = {
       if (tone === 'always') await shot(page, 'practice-tone');
       await page.click('#sheet > .actions .primary');
       await page.waitForFunction(() => window.__loudness?.() > 0.01);
-      for (const [wait, at, sounding] of [[1300, 1.3, true], [1700, 3, tone !== 'short'], [2300, 5.3, tone === 'always']]) {
+      for (const [wait, at, sounding] of [[900, 0.9, true], [1200, 2.1, tone !== 'short'], [1900, 4, tone === 'always']]) {
         await page.waitForTimeout(wait);
         assert.equal(await loudness() > 0.005, sounding, `${tone}: after ${at} s`);
       }
