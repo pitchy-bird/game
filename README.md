@@ -7,7 +7,7 @@ A violin intonation game for young beginners: play or sing a note and the bird f
 ## Features
 
 - Real-time pitch detection (YIN) that forgives a bow touching the next string, with room-noise calibration, a cents meter and a tolerance per level
-- 20 lessons in four worlds: strings, scales, songs that keep their rhythm, endless flight
+- 38 lessons: open strings, finger exercises, scales, songs and short classical pieces that keep their rhythm; and an endless flight
 - Practice mode in which the gate waits for the note, heard short, long or non-stop until the gate is passed; every note is shown on the fingerboard or the staff, with its string and finger
 - Advice after each round: which notes are flat or sharp, and a hint when the whole violin is out of tune
 - Tools: violin tuner, long-note balloon, ear and note-reading quizzes, metronome, a lesson built from tricky notes
@@ -40,6 +40,8 @@ CI also installs the APK on an Android emulator and plays it (`tests/android.mjs
 | `js/tools.js`, `js/quiz.js`, `js/metronome.js`, `js/composer.js` | practice tools, own songs |
 | `js/render.js`, `js/bird.js`, `js/staff.js` | drawing |
 | `js/app.js`, `js/ui.js`, `js/mic.js`, `js/main.js` | shared state, screens and dialogs, microphone flow, entry point |
+| `js/echo.js` | keeps the app's own notes apart from the child's playing |
+| `js/trace.js` | the test report: what was asked for and heard, to copy from the settings |
 | `js/away.js`, `js/compat.js`, `js/old.js` | leaving and returning to the app, older browsers |
 | `sw.js` | offline cache (bump `VERSION` when files change) |
 | `resources/`, `scripts/` | Android resources, build and store-image scripts |
