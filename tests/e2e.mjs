@@ -1,7 +1,7 @@
 // Plays the real app in Chromium with a synthetic "violin". Independent scenarios run side by side.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-import { launch, engine, fakeMic } from './helpers.mjs';
+import { launch, engine, fakeMic, loopMic } from './helpers.mjs';
 
 await mkdir('test-results', { recursive: true });
 const app = await launch(8099);
@@ -270,6 +270,43 @@ const scenarios = {
       if (!anyOctave) {
         await page.click('#goTune');
         await page.waitForSelector('#dial');
+      }
+      await context.close();
+    }));
+  },
+
+  async 'practice: a short, long or non-stop note, which never opens the gate by itself'() {
+    await Promise.all(['short', 'long', 'always'].map(async (tone) => {
+      const { context, page } = await app.open(PHONE, { mic: loopMic, saved: { settings: { practice: true } } });
+      const score = () => page.textContent('#score');
+      const loudness = () => page.evaluate(() => window.__loudness());
+      await page.click('[data-id="open"]');
+      await primary(page);
+      await page.waitForSelector('#sheet .modes');
+      assert.equal(await page.getAttribute('[data-tone="long"]', 'aria-pressed'), 'true');
+      await page.click(`[data-tone="${tone}"]`);
+      if (tone === 'always') await shot(page, 'practice-tone');
+      await page.click('#sheet > .actions .primary');
+      await page.waitForFunction(() => window.__loudness?.() > 0.01);
+      await page.waitForTimeout(900);
+      assert.equal(await loudness() > 0.005, tone !== 'short', `${tone}: after 0.9 s`);
+      await page.waitForTimeout(1600);
+      assert.equal(await loudness() > 0.005, tone === 'always', `${tone}: after 2.5 s`);
+      await page.waitForTimeout(5000);
+      assert.match(await score(), /^0\//, `${tone}: the gate opened by itself`);
+      await page.evaluate(() => { window.__mode = 'follow'; });
+      await page.waitForFunction(() => /^[2-9]\//.test(document.getElementById('score').textContent), null, { timeout: 25000 });
+      if (tone === 'always') {
+        await page.click('#pauseBtn');
+        await page.waitForTimeout(600);
+        assert.ok(await loudness() < 0.001, 'silent while paused');
+        await primary(page);
+        await page.waitForTimeout(600);
+        assert.ok(await loudness() > 0.005, 'sounds again');
+        await page.click('#pauseBtn');
+        await button(page, 'Menyu');
+        await page.waitForTimeout(600);
+        assert.ok(await loudness() < 0.001, 'silent in the menu');
       }
       await context.close();
     }));

@@ -185,6 +185,15 @@ export function detectNote(buf, sampleRate, midi, options = {}) {
   return plain;
 }
 
+/** Like detectPitch while the app itself sounds `midi`: a wrong note must not be hidden by the app's right one. */
+export function detectOver(buf, sampleRate, midi, options = {}) {
+  const plain = detectPitch(buf, sampleRate, options);
+  if (rms(buf) < (options.gate ?? 0.01)) return -1;
+  if (plain > 0 && Math.abs(centsOff(plain, midi)) < 100) return plain;
+  const freq = detectPitch(without(buf, sampleRate / midiToFreq(midi)), sampleRate, { ...options, gate: 0, threshold: 0.25 });
+  return freq > 0 ? freq : plain;
+}
+
 /**
  * Learns how late the app's own note comes back through the microphone (slow phones, Bluetooth speakers),
  * so that the echo is never taken for the child's playing. Times are in milliseconds.
@@ -208,6 +217,38 @@ export class EchoGuard {
 
   /** How long to stay deaf after the note has ended. */
   margin(outputLatency = 0) { return Math.max(120 + outputLatency, this.lag + 90); }
+}
+
+/**
+ * Practice can keep the wanted note sounding while the child plays. Without headphones the microphone hears it too,
+ * so its loudness is measured when it starts, and only something clearly louder counts as the child.
+ * Times are in milliseconds.
+ */
+export class DroneEcho {
+  constructor() { this.level = 0; this.ready = true; }
+
+  begin(freq, at) { Object.assign(this, { midi: freqToMidi(freq), at, samples: [], ready: false }); }
+
+  /** What the microphone hears, frame by frame. `delay` is how late the sound comes back. */
+  hear(freq, loudness, now, delay) {
+    const from = this.ready ? now - 500 : this.at + delay;
+    this.samples.push({ now, loudness, other: freq > 0 && Math.abs(freqToMidi(freq) - this.midi) > 0.6 });
+    if (!this.ready) {
+      if (now < from + 400) return;
+      const own = this.samples.filter((s) => s.now >= from && !s.other).map((s) => s.loudness).sort((a, b) => a - b);
+      if (own.length > 4) this.level = own[own.length >> 1]; // else the child was playing something else: keep the last value
+      this.ready = true;
+      this.samples = [];
+      return;
+    }
+    // The child was already playing when it was measured: correct it at the first pause.
+    while (this.samples[0].now < from) this.samples.shift();
+    const loudest = Math.max(...this.samples.map((s) => s.loudness));
+    if (now - this.samples[0].now > 450 && loudest < this.level * 0.75) this.level = loudest;
+  }
+
+  /** The child must be louder than this. */
+  get gate() { return this.level * 1.5; }
 }
 
 /** Noise gate from ambient RMS samples recorded while the player is quiet. */

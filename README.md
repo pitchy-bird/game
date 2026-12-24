@@ -8,7 +8,7 @@ A violin intonation game for young beginners: play or sing a note and the bird f
 
 - Real-time pitch detection (YIN) that forgives a bow touching the next string, with room-noise calibration, a cents meter and a tolerance per level
 - 20 lessons in four worlds: strings, scales, songs that keep their rhythm, endless flight
-- Practice mode in which the gate waits for the note; every note is shown on the fingerboard or the staff, with its string and finger
+- Practice mode in which the gate waits for the note, heard short, long or non-stop until the gate is passed; every note is shown on the fingerboard or the staff, with its string and finger
 - Advice after each round: which notes are flat or sharp, and a hint when the whole violin is out of tune
 - Tools: violin tuner, long-note balloon, ear and note-reading quizzes, metronome, a lesson built from tricky notes
 - A composer for the child's own songs, playable like any lesson
