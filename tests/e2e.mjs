@@ -154,6 +154,13 @@ const scenarios = {
     assert.ok((await saved(page)).hold[62] >= 4);
     await page.click('#toolBack');
     assert.equal(await page.locator('#plan .done').count(), 2); // only the lesson is left
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.__copied = text; } } }));
+    await page.click('[data-tool="report"]');
+    await page.click('#copyWeek');
+    assert.match(await page.evaluate(() => window.__copied), /^🎻 Pitchy Bird: [\s\S]+\n.+dəqiqə, 1\/7 məşq günü, 1 keçid\n/);
+    assert.equal(await page.locator('.unseen').count(), 0);
+    await shot(page, 'week');
+    await page.keyboard.press('Escape');
 
     await page.click('[data-tool="metronome"]');
     await page.click('#bpmUp');

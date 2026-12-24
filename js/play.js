@@ -247,7 +247,9 @@ function finish() {
   const goalBefore = store.goalReached(state);
   const medalBefore = state.medals[lesson.id] || 0;
   const wholePlan = g.cleared > 0 && store.planStep(state, 'lesson');
+  const practised = store.secondsToday(state);
   const fresh = store.recordGame(state, g);
+  const rest = store.restDue(practised, store.secondsToday(state));
   const medal = (state.medals[lesson.id] || 0) > medalBefore ? state.medals[lesson.id] : 0;
   const gifts = newRewards(before, store.totalStars(state));
   persist();
@@ -273,6 +275,7 @@ function finish() {
     <canvas class="mascot" data-mood="${good ? 'sing' : 'sad'}"></canvas>
     <h2>${t(title)}</h2>
     <dl class="tiles"><div><dt>${t('score')}</dt><dd>${g.score}</dd></div><div><dt>${t('cleared')}</dt><dd>${g.cleared}${lesson.notes ? '/' + g.total : ''}</dd></div><div><dt>${t('inTune')}</dt><dd>${g.precise}</dd></div></dl>
+    ${rest ? `<p class="gift">🧸 <b>${t('rest')}</b></p>` : ''}
     ${goal ? `<p class="gift">🎉 ${t('dailyGoal')}: <b>${t('goalDone')}</b></p>` : ''}
     ${wholePlan ? `<p class="gift">🧩 <b>${t('planDone')}</b></p>` : ''}
     ${medal ? `<p class="gift">${store.MEDALS[medal]} <b>${t('medals')[medal]}</b></p>` : ''}

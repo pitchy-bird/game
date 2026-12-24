@@ -6,7 +6,7 @@ import { STRINGS } from '../js/i18n.js';
 import { Game, TOP, BOTTOM, BIRD_R } from '../js/game.js';
 import { LESSONS, LEVELS, WORLDS, rangeFor, weakLesson, parseSong, songCode, songLesson, cleanSongs } from '../js/lessons.js';
 import { midiToFreq } from '../js/notes.js';
-import { load, save, recordGame, recordNote, recordPractice, weakNotes, defaults, currentStreak, totalStars, weekSummary, awardNew, planStep, planDone } from '../js/storage.js';
+import { load, save, recordGame, recordNote, recordPractice, weakNotes, defaults, currentStreak, totalStars, weekSummary, awardNew, planStep, planDone, restDue, secondsToday } from '../js/storage.js';
 import { loadProfiles, saveProfiles, removeProfile, profileKey, exportCode, importCode } from '../js/profiles.js';
 import { newRewards } from '../js/rewards.js';
 
@@ -210,6 +210,14 @@ test('the three steps of a practice are ticked off once a day', () => {
   assert.deepEqual([planDone(s, '2027-01-02'), s.plan.full], [['lesson'], 1]);
   const damaged = load({ getItem: () => JSON.stringify({ plan: { day: '2027-01-02', done: ['x', 'hold'], full: -3 } }) });
   assert.deepEqual(damaged.plan, { day: '2027-01-02', done: ['hold'], full: 0 });
+});
+
+test('a break is suggested after every 20 minutes of a day', () => {
+  assert.equal(restDue(0, 1199), false);
+  assert.equal(restDue(1190, 1230), true);
+  assert.equal(restDue(1230, 1400), false);
+  assert.equal(restDue(2390, 2410), true);
+  assert.equal(secondsToday(defaults()), 0);
 });
 
 test('medals follow the hardest level with 3 stars', () => {

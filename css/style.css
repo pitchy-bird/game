@@ -55,6 +55,7 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--yellow); outlin
 .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ffb05c, #ff7a1a); border-radius: 99px; transition: width .5s; }
 .bar i.fill { width: 100%; transform-origin: left; transition: none; animation: fill 1.8s linear; }
 @keyframes fill { from { transform: scaleX(0); } }
+.unseen { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; }
 .plan { display: grid; grid-template-columns: repeat(3, 1fr); margin: 12px -4px 10px; }
 .plan button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 64px; margin: 0 4px; padding: 6px 2px; border-radius: 16px; background: #eaf1ff; color: var(--navy); font-size: .85rem; line-height: 1.2; }
 .plan span { font-size: 1.4rem; line-height: 1.3; }
