@@ -36,6 +36,7 @@ const PLAN_ICONS = { tuner: '🎻', hold: '🎈', lesson: '🎵' };
 function plan(today, lesson) {
   const done = store.planDone(state, today);
   const next = store.PLAN.find((step) => !done.includes(step));
+  $('plan').hidden = !state.games; // the very first minute is for flying
   $('plan').setAttribute('aria-label', t('plan'));
   $('plan').replaceChildren(...store.PLAN.map((step) => {
     const b = document.createElement('button');

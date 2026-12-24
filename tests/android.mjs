@@ -144,8 +144,7 @@ try {
   await sh(`am start -W -n ${PKG}/.MainActivity`);
   await page.waitForFunction(() => !document.hidden);
   await page.evaluate((mic) => { navigator.mediaDevices.getUserMedia = mic; }, realMic);
-  await page.click('[data-tool="tuner"]');
-  await primary();
+  await page.click('[data-tool="tuner"]'); // the microphone was allowed before: no question again
   await ready('#dial');
   await shot('tuner');
   note('real microphone OK');

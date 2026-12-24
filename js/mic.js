@@ -16,8 +16,17 @@ export function cancelMic() {
 /** Runs next() once the microphone is open and calibrated. */
 export function withMic(next) {
   if (audio.isOpen() && audio.isCalibrated()) return next();
+  if (audio.isCalibrated()) return again(next);
   modal(`<div class="big">🎤</div><h2>${t('ready')}</h2><p>${t('micWhy')}</p><p class="note">🔒 ${t('privacy')}</p>`,
     [[t('menu'), nav.home], [t('micStart'), () => prepare(next), true]], nav.home);
+}
+
+let opening = false;
+/** The player has agreed and the room is measured: no more questions until the app is opened anew. */
+async function again(next) {
+  if (opening) return; // tapped twice
+  opening = true;
+  try { await prepare(next); } finally { opening = false; }
 }
 
 async function prepare(next) {
