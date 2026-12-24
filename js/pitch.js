@@ -12,6 +12,7 @@ export function rms(buf) {
 }
 
 const ROUGH = 0.45;
+const MIXED = 0.3; // above this share a second string sounds along and shifts the reading
 const REST = 0.3; // share of the sound that must remain after a string is taken out
 let scratch = new Float32Array(0);
 let small = new Float32Array(0);
@@ -241,6 +242,18 @@ function alternates(buf, period) {
   return one > 0.12 ** 2 * sum && two < 0.4 * one;
 }
 
+/** The open string may be a little out of tune: the period that removes the most, and what remains. */
+function tuneOut(buf, sampleRate, string) {
+  let best = null;
+  let least = Infinity;
+  for (let cents = -36; cents <= 36; cents += 6) {
+    const period = sampleRate / midiToFreq(string + cents / 100);
+    const left = remainder(buf, period);
+    if (left < least) { least = left; best = period; }
+  }
+  return [best, least];
+}
+
 /**
  * Like detectPitch, but forgives the commonest slip of beginners: the bow also touches the next open string.
  * If the plain result is not the expected note, each neighbouring open string is taken out of the sound
@@ -249,29 +262,29 @@ function alternates(buf, period) {
  */
 export function detectNote(buf, sampleRate, midi, options = {}) {
   const plain = detectPitch(buf, sampleRate, options);
-  if (plain > 0 && Math.abs(centsOff(plain, midi)) < 100) {
+  const level = rms(buf);
+  const off = plain > 0 ? centsOff(plain, midi) : Infinity;
+  const near = Math.abs(off) < 100;
+  if (near && remainder(buf, sampleRate / plain) < level * MIXED) {
     if (options.ear && STRINGS_MIDI.includes(midi)) options.ear.learn(midi, buf, sampleRate, plain);
     return plain;
   }
-  const level = rms(buf);
   if (level < (options.gate ?? 0.01)) return plain;
-  if (plain > 0 && Math.abs(centsOff(plain, midi + 12)) < 60 && alternates(buf, sampleRate / plain)) return plain / 2;
+  if (Math.abs(off - 1200) < 60 && alternates(buf, sampleRate / plain)) return plain / 2;
   const at = STRINGS_MIDI.indexOf(fingering(midi).string);
   // Third finger: the note is an octave above the lower open string, so both share all overtones.
-  if (plain > 0 && STRINGS_MIDI[at - 1] === midi - 12 && Math.abs(centsOff(plain, midi - 12)) < 60) return upperOctave(buf, sampleRate, midi, plain, options);
+  if (STRINGS_MIDI[at - 1] === midi - 12 && Math.abs(off + 1200) < 60) return upperOctave(buf, sampleRate, midi, plain, options);
   for (const string of [STRINGS_MIDI[at - 1], STRINGS_MIDI[at + 1]]) {
     if (!string || string === midi) continue;
-    // The string may be a little out of tune: take the period that removes the most.
-    let best = null;
-    let least = Infinity;
-    for (let cents = -36; cents <= 36; cents += 6) {
-      const period = sampleRate / midiToFreq(string + cents / 100);
-      const left = remainder(buf, period);
-      if (left < least) { least = left; best = period; }
-    }
+    const [period, least] = tuneOut(buf, sampleRate, string);
     if (least < level * REST) continue; // it was only the open string
-    const freq = detectPitch(without(buf, best), sampleRate, { ...options, gate: 0, threshold: 0.25 });
-    if (freq > 0 && Math.abs(centsOff(freq, midi)) < 100) return freq;
+    const alone = { ...options, gate: 0, threshold: 0.25 };
+    const freq = detectPitch(without(buf, period), sampleRate, alone);
+    if (freq <= 0 || Math.abs(centsOff(freq, midi)) >= 100) continue;
+    // Both share some overtones, which pulls the string's period: measure it again without the note.
+    const cleaner = tuneOut(without(buf, sampleRate / freq).slice(), sampleRate, string)[0];
+    const again = detectPitch(without(buf, cleaner), sampleRate, alone);
+    return again > 0 && Math.abs(centsOff(again, midi)) < 100 ? again : freq;
   }
   if (plain > 0) return plain;
   const rough = detectPitch(buf, sampleRate, { ...options, rough: ROUGH });
