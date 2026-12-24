@@ -51,13 +51,19 @@ export const loopMic = () => {
   };
   MediaDevices.prototype.getUserMedia = async () => {
     const out = ac.createMediaStreamDestination();
-    const speaker = ac.createGain();
+    const speaker = window.__speaker = ac.createGain();
     speaker.gain.value = 0.5;
     connect.call(connect.call(room, speaker), out);
     window.__app = ac.createAnalyser(); // what the app plays
     connect.call(room, window.__app);
     const osc = ac.createOscillator();
     osc.type = 'sawtooth';
+    const sway = ac.createOscillator(); // no bow is as steady as a machine
+    sway.frequency.value = 5;
+    const depth = ac.createGain();
+    depth.gain.value = 6; // cents
+    connect.call(connect.call(sway, depth), osc.detune);
+    sway.start();
     const amp = ac.createGain();
     amp.gain.value = 0;
     connect.call(connect.call(osc, amp), out);
@@ -65,7 +71,7 @@ export const loopMic = () => {
     setInterval(() => {
       const mode = window.__mode;
       const note = typeof mode === 'number' ? mode : mode === 'follow' ? Number(document.body.dataset.target) : 0;
-      amp.gain.value = note ? 0.3 : 0;
+      amp.gain.value = note ? window.__volume || 0.3 : 0;
       if (note) osc.frequency.value = 440 * 2 ** ((note - 69) / 12);
     }, 30);
     window.__loudness = () => { const b = new Float32Array(2048); window.__app.getFloatTimeDomainData(b); return Math.sqrt(b.reduce((sum, v) => sum + v * v, 0) / b.length); };

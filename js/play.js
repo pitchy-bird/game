@@ -185,7 +185,7 @@ function frame(now) {
   if (game.target && game.target !== lastTarget) aim(game.target);
   const listening = audio.isMuted();
   trace?.frame(real / 1000, game.target, { freq, level: audio.loudness(), deaf: listening });
-  game.update(dt, freq, listening);
+  game.update(dt, freq, listening, audio.onlyOwnNote());
 
   let over = false;
   for (const e of game.events.splice(0)) {

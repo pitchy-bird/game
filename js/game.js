@@ -82,10 +82,14 @@ export class Game {
     return this.gates.find((g) => !g.done) || null;
   }
 
-  /** dt in seconds, freq in Hz or -1. hold=true keeps the bird still (note being played to the child). */
-  update(dt, freq, hold = false) {
+  /**
+   * dt in seconds, freq in Hz or -1. hold=true keeps the bird still (note being played to the child).
+   * doubt=true: what was heard a moment ago may have been the app itself, so a gate must be earned in one go.
+   */
+  update(dt, freq, hold = false, doubt = false) {
     if (this.over) return;
     this.seconds += dt;
+    if (doubt && this.target?.inTune < WAIT_IN_TUNE) this.target.inTune = 0;
     if (freq > 0 && !hold) this.targetY = this.yFor(freqToMidi(freq));
     else if (this.target?.inTune >= this.level.settled) this.targetY = this.target.y; // played well, then silence: a bow or a plucked string runs out
     else if (!hold) this.targetY += 110 * dt;

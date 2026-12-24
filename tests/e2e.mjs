@@ -300,7 +300,12 @@ const scenarios = {
         await page.waitForTimeout(wait);
         assert.equal(await loudness() > 0.005, sounding, `${tone}: after ${at} s`);
       }
-      await page.waitForTimeout(2500);
+      if (tone === 'always') { // someone turns the volume up, then down
+        for (const volume of [0.7, 1, 0.6, 0.3]) {
+          await page.evaluate((v) => { window.__speaker.gain.value = v; }, volume);
+          await page.waitForTimeout(700);
+        }
+      } else await page.waitForTimeout(2800);
       assert.match(await score(), /^0\//, `${tone}: the gate opened by itself`);
       // The mute button cuts the note at once, in the middle of the round.
       await page.click('#muteBtn');
@@ -314,7 +319,7 @@ const scenarios = {
       await page.waitForTimeout(500);
       assert.ok(await loudness() > 0.005, `${tone}: on again`);
       if (tone === 'always') await shot(page, 'practice-mute');
-      await page.evaluate(() => { window.__mode = 'follow'; });
+      await page.evaluate(() => { window.__volume = 0.05; window.__mode = 'follow'; }); // playing softly
       await page.waitForFunction(() => /^[2-9]\//.test(document.getElementById('score').textContent), null, { timeout: 40000 });
       if (tone === 'always') {
         await page.click('#pauseBtn');
