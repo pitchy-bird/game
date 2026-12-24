@@ -13,6 +13,7 @@ import * as audio from './audio.js';
 import { Renderer } from './render.js';
 
 const COUNTDOWN = 3;
+const TONES = ['short', 'long', 'always'];
 let renderer = null;
 let game = null;
 let lesson = null;
@@ -31,10 +32,14 @@ export function startLesson(l) {
 function intro() {
   modal(`<div class="big">${lesson.icon}</div><h2>${local(lesson)}</h2><p>${t(settings.practice ? 'howtoPractice' : 'howto')}</p>
     <div class="seg modes">${[false, true].map((p) => `<button data-mode="${p}" aria-pressed="${settings.practice === p}">${p ? '🧘 ' + t('practice') : '🎮 ' + t('game')}</button>`).join('')}</div>
+    ${settings.practice && settings.listen ? `<div class="setting" role="group" aria-label="${t('tone')}"><b>${t('tone')}</b><div class="seg">${TONES.map((v) => `<button data-tone="${v}" aria-pressed="${settings.tone === v}">${t('tones')[v]}</button>`).join('')}</div><small>${t('toneWhy')[settings.tone]}</small></div>` : ''}
     ${lesson.notes ? `<button class="btn" id="melody">${t('melody')}</button>` : ''}`,
   [[t('menu'), nav.home], [t('go'), begin, true]], nav.home);
   $('sheet').querySelectorAll('[data-mode]').forEach((b) => {
     b.onclick = () => { settings.practice = b.dataset.mode === 'true'; persist(); audio.stopNotes(); intro(); };
+  });
+  $('sheet').querySelectorAll('[data-tone]').forEach((b) => {
+    b.onclick = () => { settings.tone = b.dataset.tone; persist(); audio.stopNotes(); intro(); };
   });
   const button = $('melody');
   if (!button) return;
@@ -106,7 +111,14 @@ function fit() {
   if (game) game.width = renderer.width;
 }
 
-const hear = (midi) => audio.playNotes([midiToFreq(midi)]);
+const LONG_NOTE = 1.6; // seconds
+
+/** Sounds the wanted note. In the game it is always short, because the gates do not wait. */
+function hear(midi) {
+  const tone = game?.practice ? settings.tone : 'short';
+  if (tone === 'always') audio.startDrone(midiToFreq(midi));
+  else audio.playNotes([midiToFreq(midi)], tone === 'long' ? LONG_NOTE : undefined);
+}
 
 function draw(now, dt, freq) {
   renderer.draw(game, { time: now / 1000, dt, label, singing: freq > 0, look: state.look, countdown });
@@ -123,6 +135,7 @@ function aim(target) {
   setTarget(target.note);
   showHint(target.note);
   if (settings.listen) hear(target.note);
+  else audio.stopDrone();
 }
 
 function frame(now) {
@@ -198,6 +211,7 @@ function finish() {
   persist();
   game = null;
   setTarget(null);
+  audio.stopNotes();
   const good = g.won || !lesson.notes;
   if (settings.sound) audio.playNotes((good ? [72, 76, 79, 84] : [67, 62]).map(midiToFreq), 0.22, 0.25);
   const goal = !goalBefore && store.goalReached(state);
@@ -233,7 +247,7 @@ export function pause() {
   paused = true;
   cancelAnimationFrame(raf);
   audio.stopNotes();
-  const resume = () => { audio.resume(); closeModal(); keepAwake(true); run(Math.max(countdown, 1.5)); };
+  const resume = () => { audio.resume(); closeModal(); keepAwake(true); run(Math.max(countdown, 1.5)); if (game.practice && settings.listen && settings.tone === 'always' && game.target === lastTarget) hear(lastTarget.note); };
   modal(`<h2>${t('paused')}</h2>`, [[t('menu'), nav.home], [t('restart'), begin], [t('resume'), resume, true]], resume);
 }
 

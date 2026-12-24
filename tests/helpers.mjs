@@ -29,6 +29,50 @@ export const fakeMic = () => {
   };
 };
 
+/** A phone without headphones: the microphone hears the child (window.__mode) and, 0.2 s late, the app itself. */
+export const loopMic = () => {
+  window.__mode = 'silent';
+  let ac = null;
+  let room = null;
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (to, ...rest) {
+    if (to instanceof AudioDestinationNode && to.context === ac) connect.call(this, room);
+    return connect.call(this, to, ...rest);
+  };
+  const Context = window.AudioContext;
+  window.AudioContext = class extends Context {
+    constructor(...args) {
+      super(...args);
+      if (ac) return;
+      ac = this;
+      room = ac.createDelay(1);
+      room.delayTime.value = 0.2;
+    }
+  };
+  MediaDevices.prototype.getUserMedia = async () => {
+    const out = ac.createMediaStreamDestination();
+    const speaker = ac.createGain();
+    speaker.gain.value = 0.5;
+    connect.call(connect.call(room, speaker), out);
+    window.__app = ac.createAnalyser(); // what the app plays
+    connect.call(room, window.__app);
+    const osc = ac.createOscillator();
+    osc.type = 'sawtooth';
+    const amp = ac.createGain();
+    amp.gain.value = 0;
+    connect.call(connect.call(osc, amp), out);
+    osc.start();
+    setInterval(() => {
+      const mode = window.__mode;
+      const note = typeof mode === 'number' ? mode : mode === 'follow' ? Number(document.body.dataset.target) : 0;
+      amp.gain.value = note ? 0.3 : 0;
+      if (note) osc.frequency.value = 440 * 2 ** ((note - 69) / 12);
+    }, 30);
+    window.__loudness = () => { const b = new Float32Array(2048); window.__app.getFloatTimeDomainData(b); return Math.sqrt(b.reduce((sum, v) => sum + v * v, 0) / b.length); };
+    return out.stream;
+  };
+};
+
 export async function launch(port) {
   const server = await serve(port);
   const browser = await playwright[engine].launch(engine === 'chromium' ? { args: ['--autoplay-policy=no-user-gesture-required'] } : {});

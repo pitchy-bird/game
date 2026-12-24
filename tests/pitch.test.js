@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detectPitch, detectNote, PitchTracker, EchoGuard, gateFromNoise } from '../js/pitch.js';
+import { detectPitch, detectNote, detectOver, PitchTracker, EchoGuard, DroneEcho, gateFromNoise } from '../js/pitch.js';
 import { parseNote, midiToFreq, noteName, centsOff, fingering, staffPosition, setTuning, nearestOctave } from '../js/notes.js';
 
 const SR = 48000;
@@ -147,4 +147,25 @@ test('a sung note with a very loud second overtone is not taken for the higher o
   assert.ok(Math.abs(centsOff(detectNote(sung, sr, 71), 71)) < 20);
   const higher = sound([[b4 * 2, 0.12], [b4 * 4, 0.05]], 0.05);
   assert.ok(Math.abs(centsOff(detectNote(higher, sr, 71), 83)) < 20);
+});
+
+test('a note the app keeps sounding is told apart from the child', () => {
+  const echo = new DroneEcho();
+  const hear = (loudness, from, to, freq = 440) => { for (let t = from; t < to; t += 16) echo.hear(freq, loudness, t, 120); };
+  echo.begin(440, 0);
+  hear(0.001, 0, 100);
+  assert.equal(echo.ready, false);
+  hear(0.03, 100, 700);
+  assert.equal(echo.ready, true);
+  assert.ok(echo.gate > 0.03 && echo.gate < 0.06);
+  echo.begin(440, 1000); // the child is already playing: measured too loud, corrected at the first pause
+  hear(0.2, 1000, 2000);
+  assert.ok(echo.gate > 0.2);
+  hear(0.03, 2000, 3000);
+  assert.ok(echo.gate < 0.06);
+
+  const mix = (child, share) => tone(440).map((v, i) => v * share + tone(child)[i]);
+  assert.ok(Math.abs(centsOff(detectOver(mix(440, 0.4), SR, 69), 69)) < 5);
+  const wrong = detectOver(mix(midiToFreq(62), 0.5), SR, 69);
+  assert.ok(Math.abs(centsOff(wrong, 62)) < 40, String(wrong));
 });

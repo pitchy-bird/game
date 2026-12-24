@@ -26,7 +26,7 @@ export const ACHIEVEMENTS = [
 
 export function defaults(lang = 'az') {
   return {
-    settings: { lang, names: 'solfege', level: 'easy', practice: false, listen: true, sound: true, hints: 'board', tuning: 440, anyOctave: false, unlockAll: false },
+    settings: { lang, names: 'solfege', level: 'easy', practice: false, listen: true, tone: 'long', sound: true, hints: 'board', tuning: 440, anyOctave: false, unlockAll: false },
     look: { color: 'yellow', outfit: 'none' },
     metronome: { bpm: 72, beats: 4 },
     tutorial: false,
@@ -41,7 +41,7 @@ export function defaults(lang = 'az') {
 
 const ALLOWED = {
   lang: ['az', 'en'], names: ['solfege', 'letters'], level: ['easy', 'medium', 'hard'], tuning: [440, 441, 442],
-  practice: [true, false], listen: [true, false], sound: [true, false], hints: ['board', 'staff', 'off'], anyOctave: [true, false], unlockAll: [true, false],
+  practice: [true, false], listen: [true, false], tone: ['short', 'long', 'always'], sound: [true, false], hints: ['board', 'staff', 'off'], anyOctave: [true, false], unlockAll: [true, false],
 };
 const count = (v, max = 1e7) => (Number.isFinite(v) && v > 0 ? Math.min(v, max) : 0);
 const whole = (v, max) => Math.floor(count(v, max));

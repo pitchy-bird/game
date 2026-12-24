@@ -47,6 +47,7 @@ export function openSettings() {
     ['level', 'level', [['easy', t('easy')], ['medium', t('medium')], ['hard', t('hard')]]],
     ['mode', 'practice', [[false, t('game')], [true, t('practice')]], 'practiceWhy'],
     ['listen', 'listen', yesNo],
+    ['tone', 'tone', ['short', 'long', 'always'].map((v) => [v, t('tones')[v]]), 'toneSetting'],
     ['hints', 'hints', [['board', t('board')], ['staff', t('staff')], ['off', t('off')]]],
     ['sound', 'sound', yesNo],
     ['tuning', 'tuning', [[440, '440'], [441, '441'], [442, '442']]],
