@@ -11,11 +11,11 @@ export function rms(buf) {
   return Math.sqrt(s / buf.length);
 }
 
+const ROUGH = 0.45;
 const REST = 0.3; // share of the sound that must remain after a string is taken out
-const OCTAVE = { 55: 1.6, 62: 2.6, 69: 2.6 };
 let scratch = new Float32Array(0);
 
-export function detectPitch(buf, sampleRate, { gate = 0.01, threshold = 0.15, minHz = MIN_HZ } = {}) {
+export function detectPitch(buf, sampleRate, { gate = 0.01, threshold = 0.15, minHz = MIN_HZ, rough = 0 } = {}) {
   if (rms(buf) < gate) return -1;
   const maxTau = Math.min(Math.floor(sampleRate / minHz) + 2, buf.length >> 1);
   const minTau = Math.max(2, Math.floor(sampleRate / MAX_HZ));
@@ -39,12 +39,22 @@ export function detectPitch(buf, sampleRate, { gate = 0.01, threshold = 0.15, mi
       break;
     }
   }
+  if (tau < 0 && rough) tau = deepest(d, minTau, maxTau, rough);
   if (tau < 0) return -1;
   const a = d[tau - 1], b = d[tau], c = d[tau + 1];
   const den = a - 2 * b + c;
   const refined = den ? tau + (a - c) / (2 * den) : tau;
   const freq = sampleRate / refined;
   return freq >= minHz && freq <= MAX_HZ ? freq : -1;
+}
+
+/** A scratchy bow leaves no clean dip: take the deepest one, or an earlier one that is almost as deep. */
+function deepest(d, from, to, limit) {
+  let least = limit;
+  for (let t = from + 1; t < to - 1; t++) if (d[t] < least) least = d[t];
+  if (least === limit) return -1;
+  for (let t = from + 1; t < to - 1; t++) if (d[t] <= least + 0.05 && d[t] <= d[t - 1] && d[t] <= d[t + 1]) return t;
+  return -1;
 }
 
 export class PitchTracker {
@@ -108,11 +118,44 @@ function remainder(buf, period) {
 }
 
 /**
- * The low string alone has strong odd overtones; when the note an octave higher really sounds, the even ones win.
- * Returns the higher note then, otherwise `low`. OCTAVE is just above what recordings of single open strings reach.
+ * Tells an open string alone from the same string with the note an octave higher (third finger) on top of it.
+ * Alone, its odd overtones are strong; when the higher note really sounds, the even ones win. How strong they are
+ * depends on the violin and the phone, so it is learned whenever the child plays the open string itself.
  */
-function upperOctave(buf, sampleRate, midi, low, options) {
-  const half = sampleRate / low / 2;
+export class Ear {
+  constructor() { this.alone = {}; this.reset(null); }
+
+  reset(string) { Object.assign(this, { string, odd: 0, even: 0, frames: 0 }); }
+
+  /** Even against odd overtones, averaged over the last quarter of a second or so. */
+  weigh(string, odd, even) {
+    if (string !== this.string) this.reset(string);
+    this.odd = this.odd * 0.87 + odd;
+    this.even = this.even * 0.87 + even;
+    this.frames++;
+    return Math.sqrt(this.even / this.odd);
+  }
+
+  /** The open string alone was asked for and heard. */
+  learn(string, odd, even) {
+    const ratio = this.weigh(string, odd, even);
+    if (this.frames < 10) return; // the first touch of the bow
+    const known = this.alone[string] ?? { ratio, frames: 0 };
+    known.ratio += (ratio - known.ratio) * Math.max(0.03, 1 / (known.frames + 1));
+    known.frames++;
+    this.alone[string] = known;
+  }
+
+  /** Above this the higher note is there too. The starting values are just above what recordings of single strings reach. */
+  limit(string) {
+    const known = this.alone[string];
+    return known?.frames >= 20 ? Math.min(4, Math.max(1.25, known.ratio * 1.6)) : { 55: 1.5, 62: 2.2, 69: 2.2 }[string];
+  }
+}
+
+/** Loudness of the odd and of the even overtones of a tone; the even ones are left in `rest`. */
+function split(buf, period) {
+  const half = period / 2;
   const whole = Math.floor(half);
   const part = half - whole;
   const n = buf.length - whole - 1;
@@ -126,7 +169,13 @@ function upperOctave(buf, sampleRate, midi, low, options) {
     rest[i] = now + before;
     even += rest[i] ** 2;
   }
-  if (even < OCTAVE[midi - 12] ** 2 * odd) return low;
+  return [odd, even];
+}
+
+/** `low` is the open string that was heard; returns the note an octave higher when that sounds too. */
+function upperOctave(buf, sampleRate, midi, low, options) {
+  const ear = options.ear || new Ear();
+  if (ear.weigh(midi - 12, ...split(buf, sampleRate / low)) < ear.limit(midi - 12)) return low;
   const freq = detectPitch(rest, sampleRate, { ...options, gate: 0 });
   return freq > 0 && Math.abs(centsOff(freq, midi)) < 100 ? freq : low;
 }
@@ -158,10 +207,14 @@ function alternates(buf, period) {
  * Like detectPitch, but forgives the commonest slip of beginners: the bow also touches the next open string.
  * If the plain result is not the expected note, each neighbouring open string is taken out of the sound
  * and the remainder is listened to again. Only a remainder that really is the expected note counts.
+ * `options.ear` (an Ear) remembers how this violin sounds.
  */
 export function detectNote(buf, sampleRate, midi, options = {}) {
   const plain = detectPitch(buf, sampleRate, options);
-  if (plain > 0 && Math.abs(centsOff(plain, midi)) < 100) return plain;
+  if (plain > 0 && Math.abs(centsOff(plain, midi)) < 100) {
+    if (options.ear && STRINGS_MIDI.includes(midi)) options.ear.learn(midi, ...split(buf, sampleRate / plain));
+    return plain;
+  }
   const level = rms(buf);
   if (level < (options.gate ?? 0.01)) return plain;
   if (plain > 0 && Math.abs(centsOff(plain, midi + 12)) < 60 && alternates(buf, sampleRate / plain)) return plain / 2;
@@ -182,7 +235,9 @@ export function detectNote(buf, sampleRate, midi, options = {}) {
     const freq = detectPitch(without(buf, best), sampleRate, { ...options, gate: 0, threshold: 0.25 });
     if (freq > 0 && Math.abs(centsOff(freq, midi)) < 100) return freq;
   }
-  return plain;
+  if (plain > 0) return plain;
+  const rough = detectPitch(buf, sampleRate, { ...options, rough: ROUGH });
+  return rough > 0 && Math.abs(centsOff(rough, midi)) < 250 ? rough : -1; // further away it is a guess
 }
 
 /** Like detectPitch while the app itself sounds `midi`: a wrong note must not be hidden by the app's right one. */
