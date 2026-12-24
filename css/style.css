@@ -28,6 +28,9 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--yellow); outlin
 .hero-bar { display: flex; align-items: center; gap: 8px; }
 .hero h1 { font-weight: 900; font-size: clamp(1.35rem, 6.2vw, 2rem); flex: 1; white-space: nowrap; }
 .hero h1 em { font-style: normal; color: #ffb05c; }
+.hero h1 { display: flex; align-items: center; }
+.logo { height: 1.5em; width: 1.28em; margin-right: .2em; }
+@media (max-width: 400px) { .hero h1 { line-height: 1; } .hero h1 em { display: block; } .logo { height: 2em; width: 1.7em; } }
 .stat { background: rgba(255, 255, 255, .16); border-radius: 99px; padding: 6px 11px; font-weight: 900; white-space: nowrap; }
 .hero-main { display: flex; align-items: center; gap: 10px; margin: 12px 0 18px; }
 .mascot { width: 96px; height: 96px; display: block; }
