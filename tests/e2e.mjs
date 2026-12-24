@@ -52,6 +52,14 @@ const scenarios = {
     await page.reload();
     assert.match(await page.textContent('[data-id="open"] .stars'), /⭐⭐⭐/);
     assert.equal(await page.locator('#modal').isVisible(), false);
+    await page.click('#openSettings');
+    await page.click('#testReport');
+    assert.match(await page.inputValue('#reportOut'), /^Pitchy Bird [\s\S]+ open easy game listen[\s\S]+\ngate 0\.\d+ rate [\s\S]+\n10 D4 ok /);
+    await page.click('#copyReport');
+    await shot(page, 'report');
+    await page.goBack();
+    await page.waitForFunction(() => document.querySelector('#sheet .settings') && history.state);
+    await page.goBack();
     await page.click('[data-tool="wardrobe"]');
     await page.click('[data-wear="outfit:party"]');
     assert.equal(await page.locator('[data-wear="outfit:crown"]').isDisabled(), true);
@@ -338,7 +346,7 @@ const scenarios = {
 
 try {
   // Playing needs steady frames: on the slower WebKit only a few scenarios run at the same time.
-  const queue = Object.entries(scenarios);
+  const queue = Object.entries(scenarios).filter(([name]) => name.includes(process.argv[2] || '')); // npm run e2e -- tuner
   let failed = false;
   const worker = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {

@@ -3,13 +3,14 @@ import { onAway } from './away.js';
 import { Game, BIRD_X } from './game.js';
 import { LESSONS } from './lessons.js';
 import { midiToFreq, centsOff, freqToMidi } from './notes.js';
-import { $, t, state, settings, persist, label, local, starText, fingerText, setTarget, nav, leanText } from './app.js';
+import { VERSION, $, t, state, settings, persist, label, local, starText, fingerText, setTarget, nav, leanText } from './app.js';
 import { modal, closeModal, show, screen, confetti } from './ui.js';
 import { withMic } from './mic.js';
 import { newRewards } from './rewards.js';
 import { staffSvg, boardSvg } from './staff.js';
 import * as store from './storage.js';
 import * as audio from './audio.js';
+import { Trace, keep } from './trace.js';
 import { Renderer } from './render.js';
 
 const COUNTDOWN = 3;
@@ -23,6 +24,7 @@ let raf = 0;
 let last = 0;
 let lastTarget = null;
 let wakeLock = null;
+let trace = null;
 
 export function startLesson(l) {
   lesson = l;
@@ -55,8 +57,18 @@ function intro() {
   const idle = () => { delete button.dataset.on; button.textContent = t('melody'); };
 }
 
+/** Files the test report of the round (js/trace.js). */
+function report() {
+  if (trace?.rows.length) {
+    const screenSize = `${window.innerWidth}x${window.innerHeight}@${window.devicePixelRatio} quality ${renderer.quality.toFixed(2)}`;
+    keep(trace.text([audio.soundInfo(), screenSize]));
+  }
+  trace = null;
+}
+
 /** Keeps what was practised even when a round is left unfinished. */
 function abandon() {
+  report();
   if (game && game.passed > 0) store.recordGame(state, game);
   persist();
   game = null;
@@ -85,6 +97,8 @@ function begin() {
   fit();
   game = new Game({ lesson, level: settings.level, practice: settings.practice, width: renderer.width });
   lastTarget = null;
+  const mode = settings.practice ? `practice ${settings.listen ? settings.tone : 'muted'}` : `game ${settings.listen ? 'listen' : 'muted'}`;
+  trace = new Trace(`${VERSION} ${new Date().toTimeString().slice(0, 5)} ${lesson.id} ${settings.level} ${mode}${settings.anyOctave ? ' any-octave' : ''} A${settings.tuning}`, game.level.tolerance);
   run(COUNTDOWN);
   keepAwake(true);
 }
@@ -156,7 +170,8 @@ function aim(target) {
 function frame(now) {
   if (paused || !game) return;
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-  renderer.adapt(now - last);
+  const real = now - last;
+  renderer.adapt(real);
   last = now;
   const freq = audio.readPitch(game.target?.note, settings.anyOctave);
   if (countdown > 0) {
@@ -169,6 +184,7 @@ function frame(now) {
   }
   if (game.target && game.target !== lastTarget) aim(game.target);
   const listening = audio.isMuted();
+  trace?.frame(real / 1000, game.target, { freq, level: audio.loudness(), deaf: listening });
   game.update(dt, freq, listening);
 
   let over = false;
@@ -215,6 +231,7 @@ function hud(freq, listening) {
 
 function finish() {
   paused = true;
+  report();
   const g = game;
   const record = !g.practice && !lesson.extra && g.score > (state.best[lesson.id] || 0);
   const before = store.totalStars(state);
