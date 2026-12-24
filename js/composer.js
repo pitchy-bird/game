@@ -1,8 +1,7 @@
 // "Write your own song": a fingerboard of buttons turns a teacher's melody into a lesson.
 import { $, t, state, persist, label, nav } from './app.js';
 import { openTool } from './tools.js';
-import { modal, closeModal } from './ui.js';
-import { toast } from './panels.js';
+import { modal, closeModal, toast } from './ui.js';
 import { songLesson, songCode, parseSong, cleanName, SONG_MIN, SONG_MAX, SONGS_MAX } from './lessons.js';
 import { STRINGS_MIDI, midiToFreq } from './notes.js';
 import * as audio from './audio.js';

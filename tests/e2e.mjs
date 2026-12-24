@@ -24,7 +24,7 @@ const scenarios = {
     const { context, page } = await app.open(PHONE, { hasTouch: true, saved: { tutorial: false } });
     for (let i = 0; i < 3; i++) await primary(page);
     assert.equal(await page.locator('#modal').isVisible(), false);
-    assert.equal(await page.locator('.lesson:not(:disabled)').count(), 1);
+    assert.equal(await page.locator('[data-id]:not([aria-disabled="true"])').count(), 1);
     await shot(page, 'home');
     await page.click('#continueBtn');
     await page.goBack(); // the system back button closes the dialog
@@ -48,7 +48,7 @@ const scenarios = {
     assert.match(text, /10\/10/, text);
     assert.match(text, /Bayram papağı/, text); // first outfit
     await button(page, 'Menyu');
-    assert.equal(await page.locator('.lesson:not(:disabled)').count(), 3); // next lesson and endless flight
+    assert.equal(await page.locator('[data-id]:not([aria-disabled="true"])').count(), 3); // next lesson and endless flight
     await page.reload();
     assert.match(await page.textContent('[data-id="open"] .stars'), /⭐⭐⭐/);
     assert.equal(await page.locator('#modal').isVisible(), false);
@@ -76,7 +76,7 @@ const scenarios = {
     await page.click('[data-set="unlockAll:true"]');
     await shot(page, 'settings');
     await page.keyboard.press('Escape');
-    assert.equal(await page.locator('.lesson:disabled').count(), 0);
+    assert.equal(await page.locator('.lesson[aria-disabled="true"]').count(), 0);
     assert.match(await page.textContent('#tools'), /Tuner/);
     for (const id of ['tricky', 'awards', 'report', 'wardrobe']) {
       await page.click(`[data-tool="${id}"]`);
@@ -340,6 +340,10 @@ const scenarios = {
   async 'microphone refused'() {
     const refuse = () => { MediaDevices.prototype.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; };
     const { context, page } = await app.open(PHONE, { mic: refuse });
+    assert.equal(await page.locator('.world[open]').count(), 1); // the rest is folded until it opens
+    await page.click('.world:nth-of-type(5) summary');
+    await page.locator('[data-id="canon"]').dispatchEvent('click');
+    assert.match(await page.textContent('.toast'), /Aura Li/); // tells what to play first
     await page.click('[data-id="open"]');
     await primary(page);
     await page.waitForFunction(() => /icazə verilmədi/.test(document.getElementById('sheet').textContent));

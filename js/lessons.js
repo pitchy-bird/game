@@ -9,21 +9,35 @@ function seq(text) {
 
 export const WORLDS = [
   { id: 'steps', icon: '🌱', az: 'İlk addımlar', en: 'First steps' },
+  { id: 'fingers', icon: '🖐️', az: 'Barmaq məşqləri', en: 'Finger exercises' },
   { id: 'scales', icon: '🌈', az: 'Qammalar', en: 'Scales' },
   { id: 'songs', icon: '🎵', az: 'Mahnılar', en: 'Songs' },
+  { id: 'pieces', icon: '🎻', az: 'Parçalar', en: 'Pieces' },
   { id: 'sky', icon: '🌙', az: 'Sonsuz səma', en: 'Endless sky' },
 ];
 
+// A lesson opens with a star in the one before it, or in the one named by `after`.
 export const LESSONS = [
   { id: 'open', world: 'steps', icon: '🎻', ...seq('D4 A4 D4 A4 G3 D4 A4 E5 A4 D4'), az: 'Açıq simlər', en: 'Open strings' },
   { id: 'dlow', world: 'steps', icon: '🐣', ...seq('D4 E4 F#4 G4 F#4 E4 D4 F#4 G4 A4 G4 D4'), az: 'Re simi', en: 'D string' },
   { id: 'alow', world: 'steps', icon: '🐥', ...seq('A4 B4 C#5 D5 C#5 B4 A4 C#5 D5 E5 D5 A4'), az: 'Lya simi', en: 'A string' },
   { id: 'glow', world: 'steps', icon: '🐻', ...seq('G3 A3 B3 C4 B3 A3 G3 B3 C4 D4 C4 G3'), az: 'Sol simi', en: 'G string' },
   { id: 'elow', world: 'steps', icon: '🦜', ...seq('E5 F#5 G#5 A5 G#5 F#5 E5 G#5 A5 B5 A5 E5'), az: 'Mi simi', en: 'E string' },
-  { id: 'dmaj', world: 'scales', icon: '🌞', ...seq('D4 E4 F#4 G4 A4 B4 C#5 D5 C#5 B4 A4 G4 F#4 E4 D4'), az: 'Re major', en: 'D major' },
+  { id: 'first', world: 'fingers', after: 'alow', icon: '☝️', ...seq('D4 E4 E4 D4 A4 B4 B4 A4 D4 E4 A4 B4 A4 D4'), az: 'Birinci barmaq', en: 'First finger' },
+  { id: 'second', world: 'fingers', icon: '✌️', ...seq('D4 E4 F#4 F#4 E4 D4 A4 B4 C#5 C#5 B4 A4 F#4 D4'), az: 'İkinci barmaq', en: 'Second finger' },
+  { id: 'third', world: 'fingers', icon: '🤟', ...seq('D4 G4 D4 F#4 G4 D4 A4 D5 A4 C#5 D5 A4 G4 D4'), az: 'Üçüncü barmaq', en: 'Third finger' },
+  { id: 'rhythm', world: 'fingers', icon: '🥁', ...seq('D4:2 D4 D4 E4:2 E4 E4 F#4:2 F#4 F#4 G4:2 G4 G4 A4:4'), az: 'Uzun və qısa', en: 'Long and short' },
+  { id: 'skips', world: 'fingers', icon: '🐸', ...seq('D4 F#4 E4 G4 F#4 A4 G4 B4 A4 C#5 B4 D5 A4 F#4 D4'), az: 'Tullanan notalar', en: 'Skipping notes' },
+  { id: 'cross', world: 'fingers', icon: '🦘', ...seq('D4 A4 E4 B4 F#4 C#5 G4 D5 G4 C#5 F#4 B4 E4 A4 D4'), az: 'Simdən simə', en: 'String to string' },
+  { id: 'lowtwo', world: 'fingers', icon: '🐌', ...seq('A4 B4 C5 B4 A4 C5 A4 D4 E4 F4 E4 D4 F4 D4'), az: 'Aşağı ikinci barmaq', en: 'Low second finger' },
+  { id: 'dmaj', world: 'scales', after: 'elow', icon: '🌞', ...seq('D4 E4 F#4 G4 A4 B4 C#5 D5 C#5 B4 A4 G4 F#4 E4 D4'), az: 'Re major', en: 'D major' },
   { id: 'gmaj', world: 'scales', icon: '🐳', ...seq('G3 A3 B3 C4 D4 E4 F#4 G4 F#4 E4 D4 C4 B3 A3 G3'), az: 'Sol major', en: 'G major' },
   { id: 'amaj', world: 'scales', icon: '🦊', ...seq('A3 B3 C#4 D4 E4 F#4 G#4 A4 G#4 F#4 E4 D4 C#4 B3 A3'), az: 'Lya major', en: 'A major' },
-  { id: 'buns', world: 'songs', icon: '🥐', ...seq('F#4:2 E4:2 D4:4 F#4:2 E4:2 D4:4 D4 D4 D4 D4 E4 E4 E4 E4 F#4:2 E4:2 D4:4'), az: 'İsti kökələr', en: 'Hot Cross Buns' },
+  { id: 'darp', world: 'scales', icon: '🪜', ...seq('D4 F#4 A4 D5 A4 F#4 D4 G3 B3 D4 G4 D4 B3 G3'), az: 'Arpeciolar', en: 'Arpeggios' },
+  { id: 'cmaj', world: 'scales', icon: '🐼', ...seq('C4 D4 E4 F4 G4 A4 B4 C5 B4 A4 G4 F4 E4 D4 C4'), az: 'Do major', en: 'C major' },
+  { id: 'amin', world: 'scales', icon: '🦉', ...seq('A3 B3 C4 D4 E4 F4 G4 A4 G4 F4 E4 D4 C4 B3 A3'), az: 'Lya minor', en: 'A minor' },
+  { id: 'gmaj2', world: 'scales', icon: '🏔️', ...seq('G3 A3 B3 C4 D4 E4 F#4 G4 A4 B4 C5 D5 E5 F#5 G5 F#5 E5 D5 C5 B4 A4 G4 F#4 E4 D4 C4 B3 A3 G3'), az: 'Sol major, iki oktava', en: 'G major, two octaves' },
+  { id: 'buns', world: 'songs', after: 'dmaj', icon: '🥐', ...seq('F#4:2 E4:2 D4:4 F#4:2 E4:2 D4:4 D4 D4 D4 D4 E4 E4 E4 E4 F#4:2 E4:2 D4:4'), az: 'İsti kökələr', en: 'Hot Cross Buns' },
   { id: 'clair', world: 'songs', icon: '🌛', ...seq('G4 G4 G4 A4 B4:2 A4:2 G4 B4 A4 A4 G4:4'), az: 'Ay işığında', en: 'Au clair de la lune' },
   { id: 'twinkle', world: 'songs', icon: '⭐', ...seq('D4 D4 A4 A4 B4 B4 A4:2 G4 G4 F#4 F#4 E4 E4 D4:2'), az: 'Parılda, ulduzum', en: 'Twinkle, Twinkle' },
   { id: 'mary', world: 'songs', icon: '🐑', ...seq('F#4 E4 D4 E4 F#4 F#4 F#4:2 E4 E4 E4:2 F#4 A4 A4:2 F#4 E4 D4 E4 F#4 F#4 F#4 F#4 E4 E4 F#4 E4 D4:4'), az: 'Balaca quzu', en: 'Mary Had a Little Lamb' },
@@ -34,8 +48,19 @@ export const LESSONS = [
   { id: 'jingle', world: 'songs', icon: '🔔', ...seq('F#4 F#4 F#4:2 F#4 F#4 F#4:2 F#4 A4 D4:1.5 E4:0.5 F#4:4 G4 G4 G4:1.5 G4:0.5 G4 F#4 F#4 F#4:0.5 F#4:0.5 F#4 E4 E4 F#4 E4:2 A4:2'), az: 'Zınqırovlar', en: 'Jingle Bells' },
   { id: 'jacques', world: 'songs', icon: '⏰', ...seq('G4 A4 B4 G4 G4 A4 B4 G4 B4 C5 D5:2 B4 C5 D5:2 D5:0.5 E5:0.5 D5:0.5 C5:0.5 B4 G4 D5:0.5 E5:0.5 D5:0.5 C5:0.5 B4 G4 G4 D4 G4:2 G4 D4 G4:2'), az: 'Yakop qardaş', en: 'Frère Jacques' },
   { id: 'birthday', world: 'songs', icon: '🎂', ...seq('D4:0.75 D4:0.25 E4 D4 G4 F#4:2 D4:0.75 D4:0.25 E4 D4 A4 G4:2 D4:0.75 D4:0.25 D5 B4 G4 F#4 E4 C5:0.75 C5:0.25 B4 G4 A4 G4:2'), az: 'Ad günün mübarək', en: 'Happy Birthday' },
+  { id: 'boat', world: 'songs', icon: '🚣', ...seq('D4:1.5 D4:1.5 D4 E4:0.5 F#4:1.5 F#4 E4:0.5 F#4 G4:0.5 A4:3 D5:0.5 D5:0.5 D5:0.5 A4:0.5 A4:0.5 A4:0.5 F#4:0.5 F#4:0.5 F#4:0.5 D4:0.5 D4:0.5 D4:0.5 A4 G4:0.5 F#4 E4:0.5 D4:3'), az: 'Qayıq', en: 'Row Your Boat' },
+  { id: 'yankee', world: 'songs', icon: '🎩', ...seq('G4 G4 A4 B4 G4 B4 A4 D4 G4 G4 A4 B4 G4:2 F#4:2 G4 G4 A4 B4 C5 B4 A4 G4 F#4 D4 E4 F#4 G4:2 G4:2'), az: 'Yanki Dudl', en: 'Yankee Doodle' },
+  { id: 'saints', world: 'songs', icon: '🎺', ...seq('D4 F#4 G4 A4:5 D4 F#4 G4 A4:5 D4 F#4 G4 A4:2 F#4:2 D4:2 F#4:2 E4:5 F#4 F#4 E4 D4:3 D4 F#4:2 A4 A4 A4 G4:4 F#4 G4 A4:2 F#4:2 D4:2 E4:2 D4:4'), az: 'Şən orkestr', en: 'When the Saints' },
+  { id: 'ode2', world: 'pieces', after: 'twinkle', icon: '🎶', ...seq('E4 E4 F#4 D4 E4 F#4:0.5 G4:0.5 F#4 D4 E4 F#4:0.5 G4:0.5 F#4 E4 D4 E4 A3:2 F#4 F#4 G4 A4 A4 G4 F#4 E4 D4 D4 E4 F#4 E4:1.5 D4:0.5 D4:2'), az: 'Bethoven: Sevinc nəğməsi', en: 'Beethoven: Ode to Joy' },
+  { id: 'aura', world: 'pieces', icon: '🍃', ...seq('D4 G4 F#4 G4 A4 E4 A4:2 G4 F#4 E4 F#4 G4:4 D4 G4 F#4 G4 A4 E4 A4:2 G4 F#4 E4 F#4 G4:4'), az: 'Pulton: Aura Li', en: 'Poulton: Aura Lee' },
+  { id: 'canon', world: 'pieces', icon: '🕊️', ...seq('F#5:2 E5:2 D5:2 C#5:2 B4:2 A4:2 B4:2 C#5:2 D5:2 C#5:2 B4:2 A4:2 G4:2 F#4:2 G4:2 E4:2 D4:4'), az: 'Paxelbel: Kanon', en: 'Pachelbel: Canon' },
+  { id: 'lullaby', world: 'pieces', icon: '😴', ...seq('F#4:0.5 F#4:0.5 A4:1.5 F#4:0.5 F#4 A4:2 F#4:0.5 A4:0.5 D5 C#5:1.5 B4:0.5 B4 A4 E4:0.5 F#4:0.5 G4 E4 E4:0.5 F#4:0.5 G4:2 E4:0.5 G4:0.5 C#5:0.5 B4:0.5 A4 C#5 D5:3'), az: 'Brams: Layla', en: 'Brahms: Lullaby' },
+  { id: 'minuet', world: 'pieces', icon: '💃', ...seq('D5 G4:0.5 A4:0.5 B4:0.5 C5:0.5 D5 G4 G4 E5 C5:0.5 D5:0.5 E5:0.5 F#5:0.5 G5 G4 G4 C5 D5:0.5 C5:0.5 B4:0.5 A4:0.5 B4 C5:0.5 B4:0.5 A4:0.5 G4:0.5 A4 B4:0.5 A4:0.5 G4:0.5 F#4:0.5 G4:3'), az: 'Petsold: Menuet', en: 'Petzold: Minuet' },
   { id: 'free', world: 'sky', icon: '🚀', notes: null, pool: seq('G3 A3 B3 C4 D4 E4 F#4 G4 A4 B4 C5 D5 E5').notes, az: 'Sonsuz uçuş', en: 'Endless flight' },
 ];
+
+/** The lesson that must earn a star first; null for the very first one. Endless flight takes a star from any lesson. */
+export const lessonBefore = (l) => LESSONS.find((o) => o.id === l.after) || LESSONS[LESSONS.indexOf(l) - 1] || null;
 
 /** A personal lesson made of the notes the child misses most. */
 export function weakLesson(midis, random = Math.random) {

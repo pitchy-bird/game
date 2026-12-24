@@ -66,6 +66,11 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--yellow); outlin
 .heading::after { content: ''; display: block; width: 130px; height: 9px; margin: 2px auto 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 130 9'%3E%3Cpath d='M3 5C30 2 70 3 127 4 90 5 50 5 28 7' fill='none' stroke='%23ff7a1a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat; }
 
 .world { margin-bottom: 18px; border-radius: 28px; background: #fff; box-shadow: 0 6px 20px rgba(20, 58, 140, .1); overflow: hidden; }
+.world summary { list-style: none; cursor: pointer; border-radius: 28px; outline-offset: -5px; }
+.world summary::-webkit-details-marker { display: none; }
+.world summary h3::after { content: ''; align-self: center; width: 10px; height: 10px; margin: 0 2px 5px 12px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.world[open] summary h3::after { margin-bottom: -5px; transform: rotate(-135deg); }
+.world h3 span:first-child { flex: 1; }
 .world h3 { display: flex; justify-content: space-between; padding: 12px 18px; background: var(--w); color: #fff; font-weight: 900; }
 .trail { position: relative; margin: 14px 0 6px; }
 .trail svg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; }
@@ -79,9 +84,9 @@ button:focus-visible, a:focus-visible { outline: 4px solid var(--yellow); outlin
 .lesson.gold .dot { background: #ffe9a8; border-color: #dba000; box-shadow: 0 6px 0 #dba000; }
 .lesson.current .dot { animation: ring 1.6s ease-in-out infinite; }
 @keyframes ring { 50% { outline: 7px solid rgba(255, 122, 26, .45); } }
-.lesson:disabled { cursor: default; }
-.lesson:disabled .dot { background: #eef1f7; border-color: #c5cede; box-shadow: 0 6px 0 #c5cede; font-size: 1.5rem; filter: grayscale(1); }
-.lesson:disabled .name { color: #5b6684; }
+.lesson[aria-disabled="true"] { cursor: default; }
+.lesson[aria-disabled="true"] .dot { background: #eef1f7; border-color: #c5cede; box-shadow: 0 6px 0 #c5cede; font-size: 1.5rem; filter: grayscale(1); }
+.lesson[aria-disabled="true"] .name { color: #5b6684; }
 
 .tools { display: grid; gap: 10px; grid-template-columns: repeat(4, 1fr); margin-top: 16px; }
 @media (min-width: 620px) { .tools { grid-template-columns: repeat(8, 1fr); } }

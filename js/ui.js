@@ -118,6 +118,17 @@ let lastPaint = 0;
   requestAnimationFrame(loop);
 })(0);
 
+/** A short message at the bottom. */
+export function toast(text) {
+  document.querySelector('.toast')?.remove();
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.setAttribute('role', 'status');
+  el.textContent = text;
+  document.body.append(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
 /** Paper confetti over the dialog. */
 export function confetti() {
   if (calm.matches) return;
