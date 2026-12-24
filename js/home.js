@@ -95,7 +95,7 @@ function mySongs() {
 export function renderHome() {
   document.documentElement.lang = settings.lang;
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
-  for (const [id, key] of [['openSettings', 'settings'], ['pauseBtn', 'pauseBtn'], ['listenBtn', 'listenBtn'], ['toolBack', 'back']]) $(id).setAttribute('aria-label', t(key));
+  for (const [id, key] of [['openSettings', 'settings'], ['pauseBtn', 'pauseBtn'], ['listenBtn', 'listenBtn'], ['muteBtn', 'muteBtn'], ['toolBack', 'back']]) $(id).setAttribute('aria-label', t(key));
   const today = store.dayKey();
   const done = state.log[today]?.gates || 0;
   const streak = store.currentStreak(state, today);

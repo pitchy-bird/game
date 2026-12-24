@@ -32,14 +32,14 @@ export function startLesson(l) {
 function intro() {
   modal(`<div class="big">${lesson.icon}</div><h2>${local(lesson)}</h2><p>${t(settings.practice ? 'howtoPractice' : 'howto')}</p>
     <div class="seg modes">${[false, true].map((p) => `<button data-mode="${p}" aria-pressed="${settings.practice === p}">${p ? '🧘 ' + t('practice') : '🎮 ' + t('game')}</button>`).join('')}</div>
-    ${settings.practice && settings.listen ? `<div class="setting" role="group" aria-label="${t('tone')}"><b>${t('tone')}</b><div class="seg">${TONES.map((v) => `<button data-tone="${v}" aria-pressed="${settings.tone === v}">${t('tones')[v]}</button>`).join('')}</div><small>${t('toneWhy')[settings.tone]}</small></div>` : ''}
+    ${settings.practice ? `<div class="setting" role="group" aria-label="${t('tone')}"><b>${t('tone')}</b><div class="seg">${TONES.map((v) => `<button data-tone="${v}" aria-pressed="${settings.listen && settings.tone === v}">${t('tones')[v]}</button>`).join('')}</div><small>${settings.listen ? t('toneWhy')[settings.tone] : t('toneMuted')}</small></div>` : ''}
     ${lesson.notes ? `<button class="btn" id="melody">${t('melody')}</button>` : ''}`,
   [[t('menu'), nav.home], [t('go'), begin, true]], nav.home);
   $('sheet').querySelectorAll('[data-mode]').forEach((b) => {
     b.onclick = () => { settings.practice = b.dataset.mode === 'true'; persist(); audio.stopNotes(); intro(); };
   });
   $('sheet').querySelectorAll('[data-tone]').forEach((b) => {
-    b.onclick = () => { settings.tone = b.dataset.tone; persist(); audio.stopNotes(); intro(); };
+    b.onclick = () => { Object.assign(settings, { tone: b.dataset.tone, listen: true }); persist(); audio.stopNotes(); intro(); };
   });
   const button = $('melody');
   if (!button) return;
@@ -79,6 +79,7 @@ function begin() {
   closeModal();
   $('nextNote').replaceChildren();
   $('nextNote').hidden = settings.hints === 'off';
+  showMute();
   renderer = renderer || new Renderer($('game'));
   renderer.reset();
   fit();
@@ -111,13 +112,27 @@ function fit() {
   if (game) game.width = renderer.width;
 }
 
-const LONG_NOTE = 1.6; // seconds
+const PRACTICE_NOTE = { short: 2, long: 4 }; // seconds
 
 /** Sounds the wanted note. In the game it is always short, because the gates do not wait. */
 function hear(midi) {
-  const tone = game?.practice ? settings.tone : 'short';
-  if (tone === 'always') audio.startDrone(midiToFreq(midi));
-  else audio.playNotes([midiToFreq(midi)], tone === 'long' ? LONG_NOTE : undefined);
+  const freq = midiToFreq(midi);
+  if (!game?.practice) audio.playNotes([freq]);
+  else if (settings.tone === 'always' && settings.listen) audio.startDrone(freq);
+  else audio.playNotes([freq], PRACTICE_NOTE[settings.tone] || PRACTICE_NOTE.long);
+}
+
+/** Turns the notes off or on in the middle of a round; the choice is remembered. */
+function mute(off) {
+  settings.listen = !off;
+  persist();
+  showMute();
+  audio.stopNotes();
+  if (!off && lastTarget && game?.target === lastTarget) hear(lastTarget.note);
+}
+function showMute() {
+  $('muteBtn').textContent = settings.listen ? '🔊' : '🔇';
+  $('muteBtn').setAttribute('aria-pressed', String(!settings.listen));
 }
 
 function draw(now, dt, freq) {
@@ -171,7 +186,7 @@ function frame(now) {
         navigator.vibrate?.(120);
       }
     }
-    if (e.type === 'help') hear(e.note);
+    if (e.type === 'help' && settings.listen) hear(e.note);
     if (e.type === 'end') over = true;
   }
   draw(now, dt, freq);
@@ -257,6 +272,7 @@ $('nextNote').onclick = () => {
   persist();
   if (lastTarget) showHint(lastTarget.note);
 };
+$('muteBtn').onclick = () => { if (!paused) mute(settings.listen); };
 $('listenBtn').onclick = () => { const g = game?.target; if (g && !paused) hear(g.note); };
 onAway(pause);
 window.addEventListener('resize', () => {
