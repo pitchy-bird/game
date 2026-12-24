@@ -125,7 +125,7 @@ const scenarios = {
   },
 
   async 'tuner, long note, quiz'() {
-    const { context, page } = await app.open(PHONE);
+    const { context, page } = await app.open(PHONE, { saved: { games: 1 } });
     await page.click('.next-step'); // the first step of the daily practice is tuning
     await primary(page);
     await page.waitForSelector('#dial');
@@ -147,8 +147,7 @@ const scenarios = {
     assert.equal(await page.locator('#home').isVisible(), true);
 
     await page.evaluate(() => { window.__mode = 'follow'; });
-    await page.click('[data-tool="hold"]');
-    await primary(page);
+    await page.dblclick('[data-tool="hold"]'); // no second question about the microphone, and a double tap is harmless
     await page.waitForSelector('#holdAgain:not([hidden])', { timeout: 15000 });
     await shot(page, 'hold');
     assert.ok((await saved(page)).hold[62] >= 4);
