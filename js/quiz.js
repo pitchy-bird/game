@@ -1,5 +1,5 @@
 // Quizzes: which sound is higher, naming notes on the staff, and playing them from the staff.
-import { $, t, state, settings, persist, label, fingerText, setTarget, nav } from './app.js';
+import { $, t, state, settings, persist, label, fingerText, advice, setTarget, nav } from './app.js';
 import { confetti } from './ui.js';
 import { withMic } from './mic.js';
 import { LEVELS } from './lessons.js';
@@ -160,7 +160,7 @@ function sightRead() {
       const ok = cents !== null && Math.abs(cents) <= tolerance;
       held = ok ? held + dt : 0;
       if (cents === null) return;
-      if (!ok) return say(`${label(freqToMidi(freq))} · ${t(cents < 0 ? 'higher' : 'lower')}`);
+      if (!ok) return say(`${label(freqToMidi(freq))} · ${advice(cents, note)}`);
       if (held < HELD) return;
       if (!helped) right++;
       n++;

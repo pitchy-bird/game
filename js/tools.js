@@ -1,11 +1,11 @@
 // Microphone tools: violin tuner and the long-note balloon.
-import { $, t, state, settings, persist, label, fingerText, setTarget, nav } from './app.js';
+import { $, t, state, settings, persist, label, fingerText, advice, setTarget, nav } from './app.js';
 import { show, confetti } from './ui.js';
 import { withMic } from './mic.js';
 import { LEVELS } from './lessons.js';
 import { STRINGS_MIDI, midiToFreq, freqToMidi, centsOff, parseNote } from './notes.js';
 import { newlyAwarded, stepDone } from './panels.js';
-import { staffSvg, boardSvg } from './staff.js';
+import { staffSvg, boardSvg, stringColor } from './staff.js';
 import * as store from './storage.js';
 import * as audio from './audio.js';
 
@@ -50,7 +50,7 @@ export const openTuner = () => withMic(() => {
     b.classList.toggle('ok', tuned.has(midi));
   });
   openTool(t('tuner'), `<p>${t('tunerHow')}</p>
-    <div class="strings" id="strings"><button data-string="">${t('auto')}</button>${STRINGS_MIDI.map((m) => `<button data-string="${m}">${label(m)}</button>`).join('')}</div>
+    <div class="strings" id="strings"><button data-string="">${t('auto')}</button>${STRINGS_MIDI.map((m) => `<button data-string="${m}" style="--string: ${stringColor(m)[0]}">${label(m)}</button>`).join('')}</div>
     <div class="card dial" id="dial"><div class="dial-note" id="dialNote">—</div><div class="meter big-meter"><i id="dialNeedle" class="off"></i></div><div class="dial-cents" id="dialCents">&nbsp;</div><p id="dialHint" aria-live="polite">${t('silent')}</p></div>
     <button class="btn wide" id="hearString">🔊 ${t('playString')}</button>
     <p class="note">⚠️ ${t('tunerSafe')}</p>`, {
@@ -128,7 +128,7 @@ export const openHold = () => withMic(() => {
   };
 
   openTool(t('hold'), `<p>${t('holdHow').replace('{n}', goal)}</p>
-    <div class="strings notes" id="holdNotes" role="group" aria-label="${t('holdPick')}">${HOLD_NOTES.map((m) => `<button data-note="${m}">${label(m)}</button>`).join('')}</div>
+    <div class="strings notes" id="holdNotes" role="group" aria-label="${t('holdPick')}">${HOLD_NOTES.map((m) => `<button data-note="${m}" style="--string: ${stringColor(m)[0]}">${label(m)}</button>`).join('')}</div>
     <div class="card hold"><div class="next" id="holdNote"></div><div class="sky"><div id="balloon"><span></span></div><canvas class="mascot" id="holdBird"></canvas></div>
       <div class="hold-time" id="holdTime">0.0</div><p id="holdHint"></p><small id="holdBest"></small></div>
     <button class="btn primary wide" id="holdAgain" hidden>${t('holdAgain')}</button>`, {
@@ -145,7 +145,7 @@ export const openHold = () => withMic(() => {
         $('holdHint').textContent = t('great');
       } else {
         if (held > 0) slip += dt;
-        $('holdHint').textContent = cents === null ? t(held ? 'silent' : 'holdStart') : t(cents < 0 ? 'higher' : 'lower');
+        $('holdHint').textContent = cents === null ? t(held ? 'silent' : 'holdStart') : advice(cents, note);
         if (slip > FORGIVE) {
           attempt(false);
           best();

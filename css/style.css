@@ -144,6 +144,7 @@ footer a { color: var(--blue); }
 #toolBody { display: grid; gap: 14px; text-align: center; }
 .strings { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .strings button, .seg button { background: var(--pale); color: var(--navy); border-radius: 14px; padding: 10px 4px; min-height: 48px; }
+.strings button[style] { border-bottom: 5px solid var(--string); padding-bottom: 6px; }
 .strings button[aria-pressed="true"], .seg button[aria-pressed="true"] { background: var(--blue); color: #fff; }
 .strings button.ok::after { content: ' ✅'; font-size: .8em; }
 .dial { padding: 22px 18px; border: 4px solid transparent; transition: border-color .2s; }
@@ -239,6 +240,7 @@ footer a { color: var(--blue); }
 .leans { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; list-style: none; margin: 8px 0; padding: 0; }
 .leans li { background: var(--pale); border-radius: 12px; padding: 6px 12px; font-size: .95rem; }
 .leans b { color: var(--navy); font-size: 1.1rem; }
+.leans small, .list small { color: var(--soft); }
 .tiles div { background: var(--pale); border-radius: 16px; padding: 8px 4px; display: flex; flex-direction: column-reverse; }
 .tiles dt { font-size: .82rem; color: var(--soft); }
 .tiles dd { font-size: 1.5rem; font-weight: 900; }

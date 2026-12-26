@@ -57,12 +57,49 @@ test('practice lets a stuck child through in the end', () => {
   assert.equal(g.precise, 0);
 });
 
-test('longer notes leave more room before the next gate', () => {
+test('longer notes leave more room before their own gate', () => {
   const g = new Game({ lesson: LESSONS.find((l) => l.id === 'twinkle'), width: 4000 });
   for (let i = 0; i < 60; i++) g.update(DT, -1);
   const gap = (i) => Math.round(g.gates[i + 1].x - g.gates[i].x);
-  assert.equal(gap(0), LEVELS.easy.spacing);
-  assert.equal(gap(6), LEVELS.easy.spacing * 1.5);
+  assert.equal(gap(0), LEVELS.easy.spacing * 0.75);
+  assert.equal(gap(5), Math.round(LEVELS.easy.spacing * 0.75 * 1.5)); // the seventh note lasts two beats
+  assert.equal(gap(6), LEVELS.easy.spacing * 0.75);
+  const exercise = new Game({ lesson: LESSONS[0], width: 4000 });
+  for (let i = 0; i < 60; i++) exercise.update(DT, -1);
+  assert.equal(Math.round(exercise.gates[1].x - exercise.gates[0].x), LEVELS.easy.spacing);
+});
+
+test('practice opens a gate only after a long bow, which may be changed on the way', () => {
+  const g = new Game({ lesson: LESSONS[0], practice: true });
+  const first = g.target;
+  const right = midiToFreq(first.note);
+  const run = (seconds, freq, doubt = false) => { for (let i = 0; i < seconds / DT; i++) g.update(DT, freq, false, doubt); };
+  run(4, -1); // the gate has arrived and waits
+  run(1.5, right);
+  run(0.3, -1, true); // the bow turns: what was played stays, but the app's own note proves nothing
+  run(0.2, right);
+  run(0.1, -1, true);
+  assert.ok(first.inTune > 1.4 && first.inTune < 1.6 && g.waiting, String(first.inTune));
+  run(1.2, right);
+  assert.ok(!g.waiting && !first.done);
+  run(2, -1);
+  assert.ok(first.done && !first.hit);
+  assert.ok(!g.events.some((e) => e.type === 'help'));
+});
+
+test('the next note but one is not enough to pass, a slip after a full bow does no harm', () => {
+  for (const level of Object.keys(LEVELS)) {
+    const wrong = new Game({ lesson: LESSONS[3], level }); // A for B, as a real player did
+    wrong.target.note = 59;
+    wrong.target.y = wrong.yFor(59);
+    const gate = wrong.target;
+    for (let i = 0; i < 1200 && !gate.done && !wrong.over; i++) wrong.update(DT, midiToFreq(57));
+    assert.ok(gate.hit, level);
+    const slip = new Game({ lesson: LESSONS[2], level });
+    const first = slip.target;
+    for (let i = 0; i < 1200 && !first.done; i++) slip.update(DT, midiToFreq(first.inTune < first.need ? first.note : first.note - 12));
+    assert.ok(first.done && !first.hit, `${level} slip`);
+  }
 });
 
 test('lessons are well formed', () => {
@@ -273,22 +310,25 @@ test('damaged values inside saved progress are repaired', () => {
   assert.deepEqual(read(good), good);
 });
 
-test('a note that was played well counts even when the bow runs out; a wrong note afterwards does not', () => {
-  const round = (level, after) => {
+test('a long bow earns the third star, a short one only passes, and a wrong note after it does not', () => {
+  const round = (level, bow, after) => {
     const g = new Game({ lesson: LESSONS[0], level, width: 650 });
     let aim = null;
     let t = 0;
     while (!g.over && g.seconds < 300) {
       if (g.target !== aim) { aim = g.target; t = 0; }
       t += 1 / 60;
-      const midi = t < 0.3 ? 0 : t < 1.1 ? aim.note : after(aim.note);
+      const midi = t < 0.3 ? 0 : t < 0.3 + bow ? aim.note : after(aim.note);
       g.update(1 / 60, midi ? midiToFreq(midi) : -1);
     }
     return g;
   };
   for (const level of ['easy', 'medium', 'hard']) {
-    assert.equal(round(level, () => 0).stars, 3, level);
-    assert.equal(round(level, (n) => n + 7).won, false, level);
+    const { bow } = LEVELS[level];
+    assert.equal(round(level, bow, () => 0).stars, 3, level);
+    assert.equal(round(level, bow + 0.1, (n) => n + 7).stars, 3, level);
+    assert.equal(round(level, bow / 2, () => 0).stars, 2, level);
+    assert.equal(round(level, bow / 2, (n) => n + 7).won, false, level);
   }
 });
 
