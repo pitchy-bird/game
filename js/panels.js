@@ -1,5 +1,5 @@
 // Dialogs: tutorial, settings, awards, wardrobe and the weekly report.
-import { VERSION, $, t, state, settings, persist, resetProgress, label, local, nav, profiles, playerName, switchProfile, addProfile, renameProfile, deleteProfile, starsOf, restore, leanText } from './app.js';
+import { VERSION, $, t, state, settings, persist, resetProgress, label, local, nav, profiles, playerName, switchProfile, addProfile, renameProfile, deleteProfile, starsOf, restore, leanText, onString } from './app.js';
 import { exportCode, PROFILES_MAX } from './profiles.js';
 import { modal, closeModal, toast, confetti } from './ui.js';
 import { BIRD_COLORS, OUTFITS } from './rewards.js';
@@ -158,7 +158,7 @@ export function openAwards() {
 export function openTricky() {
   const weak = store.weakNotes(state, 4);
   if (!weak.length) return modal(`<div class="big">🎯</div><h2>${t('tricky')}</h2><p>${t('noStats')}</p>`, [[t('close'), closeModal, true]]);
-  modal(`<div class="big">🎯</div><h2>${t('tricky')}</h2><p>${t('trickyWhy')}</p><ul class="leans">${weak.map((w) => `<li><b>${label(w.midi)}</b> ${leanText(w.off)}</li>`).join('')}</ul>`,
+  modal(`<div class="big">🎯</div><h2>${t('tricky')}</h2><p>${t('trickyWhy')}</p><ul class="leans">${weak.map((w) => `<li><b>${label(w.midi)}</b> <small>${onString(w.midi)}</small> ${leanText(w.off)}</li>`).join('')}</ul>`,
     [[t('close'), closeModal], [t('go'), () => nav.start(weakLesson(weak.map((w) => w.midi))), true]]);
 }
 
@@ -198,7 +198,7 @@ export function openReport() {
     const name = names[(new Date(d.key + 'T12:00:00').getDay() + 6) % 7];
     return `<li><span class="value">${d.seconds > 0 ? minutes(d.seconds) : ''}</span><i style="--h:${d.seconds / most}"></i><small>${name}</small></li>`;
   }).join('');
-  const weak = store.weakNotes(state, 5).map((n) => `<li><span>🎯 ${label(n.midi)} ${leanText(n.off)}</span><span>${Math.round((1 - n.rate) * 100)}% ${t('accuracy')}</span></li>`).join('');
+  const weak = store.weakNotes(state, 5).map((n) => `<li><span>🎯 ${label(n.midi)} <small>${onString(n.midi)}</small> ${leanText(n.off)}</span><span>${Math.round((1 - n.rate) * 100)}% ${t('accuracy')}</span></li>`).join('');
   const tile = (value, name) => `<div><dt>${name}</dt><dd>${value}</dd></div>`;
   const body = w.seconds || w.gates
     ? `<h3>${t('thisWeek')}</h3><dl class="tiles">${tile(minutes(w.seconds), t('minutes'))}${tile(`${w.active}/7`, t('active'))}${tile(w.tries ? Math.round((w.precise / w.tries) * 100) + '%' : '–', t('accuracy'))}</dl>
@@ -217,7 +217,7 @@ export function openReport() {
 /** The week in a few plain lines, to send to the teacher. */
 function weekText(w, today) {
   const minutes = (s) => (s > 0 && s < 60 ? '<1' : String(Math.round(s / 60)));
-  const weak = store.weakNotes(state, 5).map((n) => `${label(n.midi)} (${leanText(n.off)})`.replace(' ()', '')).join(', ');
+  const weak = store.weakNotes(state, 5).map((n) => `${label(n.midi)} (${[onString(n.midi), leanText(n.off)].filter(Boolean).join(', ')})`).join(', ');
   return [
     `🎻 Pitchy Bird: ${[playerName(), `${w.days[0].key} – ${today}`].filter(Boolean).join(', ')}`,
     `${minutes(w.seconds)} ${t('minutes')}, ${w.active}/7 ${t('active')}, ${w.gates} ${t('gatesDone')}`,

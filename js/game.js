@@ -8,9 +8,12 @@ export const BOTTOM = 560;
 export const BIRD_X = 150;
 export const BIRD_R = 18;
 export const GATE_W = 70;
-const IN_TUNE_SECONDS = 0.15; // long enough that sliding past the note does not count
+const PRECISE = 0.8; // share of the ring that makes a gate precise: a short bow passes, but earns less
+const SETTLED = 0.3; // seconds in tune after which silence no longer makes the bird sink
 const WAIT_AT = BIRD_X + 70; // practice: a gate stops here until its note is played
-const WAIT_IN_TUNE = 0.35;
+const PRACTICE_BOW = 2.5; // seconds in tune that open a gate in practice
+const PROOF = 0.35; // practice: this much in one go before it counts (see `doubt`)
+const GLIDE = 1.5; // practice: an opened gate is passed a little faster
 const HELP_EVERY = 5; // seconds of waiting before the note is played again
 const GIVE_UP = 15;
 
@@ -45,6 +48,7 @@ export class Game {
     this.events = [];
     this.seconds = 0;
     this.waiting = false;
+    this.rhythmic = !!lesson.beats?.some((b) => b !== lesson.beats[0]);
     this.spawn(Math.min(BIRD_X + 620, Math.max(width * 0.75, BIRD_X + 320)));
   }
 
@@ -62,14 +66,19 @@ export class Game {
     let note;
     if (this.lesson.notes) note = this.lesson.notes[this.spawned];
     else note = this.lesson.pool[Math.floor(this.random() * this.lesson.pool.length)];
-    this.gates.push({ x, note, y: this.yFor(note), done: false, hit: false, inTune: 0, waited: 0, heard: false, sum: 0, frames: 0 });
+    const need = this.practice ? PRACTICE_BOW : (this.level.bow * this.level.speed) / this.speed;
+    this.gates.push({ x, note, y: this.yFor(note), need: need * this.share(this.spawned), done: false, hit: false, inTune: 0, run: 0, waited: 0, heard: false, sum: 0, frames: 0 });
     this.spawned++;
   }
 
-  /** Distance to the next gate: longer notes leave more room, so melodies keep their rhythm. */
+  /** How long note `i` lasts: exercises have full bows, melodies keep their rhythm with shorter and longer ones. */
+  share(i) {
+    return this.rhythmic ? 0.75 * Math.min(2, Math.max(1, 1 + (this.lesson.beats[i] - 1) * 0.5)) : 1;
+  }
+
+  /** Distance to the next gate. Its note is played on the way there, so its own length decides. */
   get spacing() {
-    const beats = this.lesson.beats?.[this.spawned - 1] ?? 1;
-    return this.level.spacing * Math.min(2, Math.max(1, 1 + (beats - 1) * 0.5));
+    return this.level.spacing * this.share(Math.min(this.spawned, this.total - 1));
   }
 
   /** Endless flight slowly speeds up. */
@@ -89,16 +98,25 @@ export class Game {
   update(dt, freq, hold = false, doubt = false) {
     if (this.over) return;
     this.seconds += dt;
-    if (doubt && this.target?.inTune < WAIT_IN_TUNE) this.target.inTune = 0;
-    if (freq > 0 && !hold) this.targetY = this.yFor(freqToMidi(freq));
-    else if (this.target?.inTune >= this.level.settled) this.targetY = this.target.y; // played well, then silence: a bow or a plucked string runs out
+    const aim = this.target;
+    const plays = freq > 0 && !hold;
+    const right = plays && !!aim && Math.abs(centsOff(freq, aim.note)) <= this.level.tolerance;
+    if (aim && doubt) aim.run = 0;
+    if (aim && plays) aim.heard = true;
+    if (right) {
+      const before = aim.run;
+      const proof = this.practice ? PROOF : 0;
+      aim.run += dt;
+      if (aim.run >= proof) aim.inTune += before < proof ? aim.run : dt;
+    }
+    const earned = !!aim && aim.inTune >= aim.need;
+
+    if (earned) this.targetY = aim.y; // a full bow: glide through, whatever comes after it
+    else if (plays) this.targetY = this.yFor(freqToMidi(freq));
+    else if (aim?.inTune >= SETTLED) this.targetY = aim.y; // the bow turns or runs out
     else if (!hold) this.targetY += 110 * dt;
     this.targetY = Math.min(BOTTOM - BIRD_R, Math.max(TOP + BIRD_R, this.targetY));
     this.y += (this.targetY - this.y) * (1 - Math.exp(-11 * dt));
-
-    const aim = this.target;
-    if (aim && freq > 0 && !hold) aim.heard = true;
-    if (aim && freq > 0 && !hold && Math.abs(centsOff(freq, aim.note)) <= this.level.tolerance) aim.inTune += dt;
 
     // Steady playing close to the note shows whether the child tends to be flat or sharp.
     const cents = aim && freq > 0 && !hold ? centsOff(freq, aim.note) : null;
@@ -108,11 +126,11 @@ export class Game {
     let dx = this.speed * dt;
     this.waiting = false;
     if (this.practice && aim) {
-      if (aim.inTune >= WAIT_IN_TUNE) this.y = this.targetY = this.y + (aim.y - this.y) * (1 - Math.exp(-9 * dt)); // played: glide through
+      if (earned) dx *= GLIDE;
       else if (aim.waited < GIVE_UP && aim.x - dx < WAIT_AT) {
         this.waiting = true;
         dx = 0;
-        if (!hold) {
+        if (!hold && !right) { // never interrupts a child who is playing the note
           const before = Math.floor(aim.waited / HELP_EVERY);
           aim.waited += dt;
           if (Math.floor(aim.waited / HELP_EVERY) > before && aim.waited < GIVE_UP) this.events.push({ type: 'help', note: aim.note });
@@ -148,7 +166,7 @@ export class Game {
           this.cleared++;
           this.streak++;
           this.bestStreak = Math.max(this.bestStreak, this.streak);
-          const precise = g.inTune >= IN_TUNE_SECONDS;
+          const precise = g.inTune >= g.need * PRECISE;
           if (precise) this.precise++;
           const points = 10 + Math.min(this.streak - 1, 10) + (precise ? 5 : 0);
           this.score += points;

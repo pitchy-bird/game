@@ -3,7 +3,7 @@ import { onAway } from './away.js';
 import { Game, BIRD_X } from './game.js';
 import { LESSONS } from './lessons.js';
 import { midiToFreq, centsOff, freqToMidi } from './notes.js';
-import { VERSION, $, t, state, settings, persist, label, local, starText, fingerText, setTarget, nav, leanText } from './app.js';
+import { VERSION, $, t, state, settings, persist, label, local, starText, fingerText, place, onString, advice, setTarget, nav, leanText } from './app.js';
 import { modal, closeModal, show, screen, confetti } from './ui.js';
 import { withMic } from './mic.js';
 import { isUnlocked, nextLesson } from './home.js';
@@ -151,7 +151,7 @@ function showMute() {
 }
 
 function draw(now, dt, freq) {
-  renderer.draw(game, { time: now / 1000, dt, label, singing: freq > 0, look: state.look, countdown });
+  renderer.draw(game, { time: now / 1000, dt, label, place, singing: freq > 0, look: state.look, countdown });
 }
 
 function showHint(midi) {
@@ -230,7 +230,7 @@ function hud(freq, listening) {
   let cents = null;
   if (freq > 0 && target) {
     cents = centsOff(freq, target.note);
-    hint = Math.abs(cents) <= game.level.tolerance ? t('great') : cents < 0 ? t('higher') : t('lower');
+    hint = Math.abs(cents) <= game.level.tolerance ? t('great') : advice(cents, target.note);
     if (Math.abs(cents) > game.level.tolerance && Math.abs(cents) < 100) hint += ` (${Math.round(Math.abs(cents))} ${t('cents')})`;
   }
   put('heard', freq > 0 ? label(freqToMidi(freq)) : '—');
@@ -262,7 +262,7 @@ function finish() {
   const goal = !goalBefore && store.goalReached(state);
   if (g.stars === 3 || gifts.length || goal || wholePlan) confetti();
   const mistuned = settings.anyOctave ? 0 : g.mistuned; // a singer has no strings to tune
-  const weak = store.weakNotes(state).map((w) => `<li><b>${label(w.midi)}</b> ${leanText(w.off)}</li>`).join('');
+  const weak = store.weakNotes(state).map((w) => `<li><b>${label(w.midi)}</b> <small>${onString(w.midi)}</small> ${leanText(w.off)}</li>`).join('');
   const following = LESSONS[LESSONS.indexOf(lesson) + 1];
   const next = lesson.extra || !lesson.notes || !g.stars ? null : isUnlocked(following) ? following : nextLesson();
   const actions = [[t('menu'), nav.home]];

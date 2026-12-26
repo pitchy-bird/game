@@ -4,7 +4,7 @@ import { STRINGS } from './i18n.js';
 import { loadProfiles, saveProfiles, profileKey, removeProfile, importCode } from './profiles.js';
 import * as store from './storage.js';
 
-export const VERSION = '0.7.0';
+export const VERSION = '0.8.0';
 
 let area = null;
 try { area = window.localStorage; } catch { /* blocked */ }
@@ -65,10 +65,23 @@ export const label = (midi) => noteName(midi, settings.names, settings.lang);
 export const local = (item) => item[settings.lang];
 export const starText = (n) => '⭐'.repeat(n) + '☆'.repeat(3 - n);
 
+/** "Re": the string a note is played on. */
+export const stringName = (midi) => label(fingering(midi).string).replace(/\d/, '');
+export const onString = (midi) => t('string').replace('{n}', stringName(midi));
+/** "Re 2": string and finger, short enough for a gate. */
+export const place = (midi) => `${stringName(midi)} ${fingering(midi).finger}`;
+
+/** What to change: the pitch, or the string when it is the right note in the wrong octave. */
+export function advice(cents, note) {
+  const octaves = Math.round(cents / 1200);
+  if (octaves && Math.abs(cents - octaves * 1200) < 100) return `${octaves < 0 ? '⬆️' : '⬇️'} ${t('playOn').replace('{n}', stringName(note))}`;
+  return t(cents < 0 ? 'higher' : 'lower');
+}
+
 /** "Re simi · 2-ci barmaq (aşağı)" */
 export function fingerText(midi) {
-  const { string, finger, place } = fingering(midi);
-  const on = t('string').replace('{n}', label(string).replace(/\d/, ''));
+  const { finger, place } = fingering(midi);
+  const on = onString(midi);
   return `${on} · ${t('fingers')[finger]}${place ? ` (${t(place)})` : ''}`;
 }
 

@@ -1,6 +1,7 @@
 // Canvas drawing: sky, note lines, gates, the bird and sparkles.
 import { TOP, BOTTOM, WORLD_H, BIRD_X, GATE_W } from './game.js';
 import { drawBird } from './bird.js';
+import { stringColor } from './staff.js';
 
 const MIN_W = 520;
 const COLORS = ['#ff7a1a', '#3f7cff', '#22b56b', '#ff5d8f', '#ffc933'];
@@ -13,7 +14,6 @@ const THEMES = {
   pieces: { sky: ['#ff9fb5', '#fff0dc'], far: '#f2a7a0', near: '#c96a7f', cloud: 'rgba(255,255,255,.75)', line: '128,24,64', text: '#6d1238' },
   sky: { sky: ['#101b4d', '#4a3f9f'], far: '#2a2f78', near: '#1c2160', cloud: 'rgba(255,255,255,.16)', line: '200,215,255', text: '#e4ecff', stars: true },
 };
-const PILLARS = [['#ff8f3f', '#e06200'], ['#5b8dff', '#2f5fd0'], ['#3cc883', '#1b9457'], ['#ff7fa6', '#d94a78'], ['#ffd04f', '#dba000']];
 const NATURAL = new Set([0, 2, 4, 5, 7, 9, 11]);
 
 export class Renderer {
@@ -74,7 +74,7 @@ export class Renderer {
     this.texts.push({ text, x, y, life: 1.1, color });
   }
 
-  draw(game, { time, dt, label, singing, look, countdown = 0 }) {
+  draw(game, { time, dt, label, place, singing, look, countdown = 0 }) {
     const c = this.ctx;
     const W = this.width;
     c.setTransform(this.scale, 0, 0, this.scale, 0, 0);
@@ -124,7 +124,7 @@ export class Renderer {
     }
 
     const target = game.target;
-    for (const g of game.gates) this.gate(g, game, g === target, label, time);
+    for (const g of game.gates) this.gate(g, game, g === target, { label, place }, time);
     this.bird(game, time, singing, look);
 
     this.sparks = this.sparks.filter((s) => (s.life -= dt) > 0);
@@ -258,11 +258,11 @@ export class Renderer {
     };
   }
 
-  gate(g, game, isTarget, label, time) {
+  gate(g, game, isTarget, { label, place }, time) {
     const c = this.ctx;
     const top = g.y - game.gapPx / 2;
     const bottom = g.y + game.gapPx / 2;
-    const [light, dark] = g.hit ? ['#b9c0d4', '#949cb5'] : PILLARS[g.note % PILLARS.length];
+    const [light, dark] = g.hit ? ['#b9c0d4', '#949cb5'] : stringColor(g.note);
     const { cap, body } = this.pillar(light, dark);
     const pillar = (y, h, capY) => {
       if (h <= 0) return;
@@ -274,7 +274,7 @@ export class Renderer {
     pillar(bottom, this.height - this.offsetY - bottom, bottom);
 
     // Fills up while the note is held in tune.
-    const r = Math.min(Math.max(27, this.font * 1.35) + (isTarget ? Math.sin(time * 6) * 2 : 0), game.gapPx / 2 - 2);
+    const r = Math.min(Math.max(32, this.font * 1.7) + (isTarget ? Math.sin(time * 6) * 2 : 0), game.gapPx / 2 - 2);
     const x = g.x + GATE_W / 2;
     c.fillStyle = isTarget ? '#ffc933' : 'rgba(255,255,255,.9)';
     c.beginPath();
@@ -282,15 +282,17 @@ export class Renderer {
     c.fill();
     if (g.inTune > 0) {
       c.strokeStyle = '#22b56b';
-      c.lineWidth = 5;
+      c.lineWidth = 7;
       c.beginPath();
-      c.arc(x, g.y, r, -Math.PI / 2, -Math.PI / 2 + Math.min(1, g.inTune / 0.35) * Math.PI * 2);
+      c.arc(x, g.y, r, -Math.PI / 2, -Math.PI / 2 + Math.min(1, g.inTune / g.need) * Math.PI * 2);
       c.stroke();
     }
     c.fillStyle = '#14224d';
     c.textAlign = 'center';
     c.font = `900 ${this.font}px Nunito, sans-serif`;
-    c.fillText(label(g.note), x, g.y + 1);
+    c.fillText(label(g.note), x, g.y - this.font * 0.32);
+    c.font = `900 ${this.font * 0.74}px Nunito, sans-serif`;
+    c.fillText(place(g.note), x, g.y + this.font * 0.6); // which string and finger
   }
 
   bird(game, time, singing, look) {

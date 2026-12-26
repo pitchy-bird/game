@@ -14,7 +14,8 @@ Pitchy Bird skripkaya yeni başlayan uşaqlar üçün oyundur. Düymə yoxdur: u
 
 NECƏ ÖYRƏDİR
 • 38 dərs və sonsuz uçuş: açıq simlər, barmaq məşqləri, qammalar, uşaq mahnıları və sadə klassik parçalar
-• Hər notanın qrifdəki yeri, simi, barmağı və not yazısı göstərilir
+• Yayı uzun çəkməyi öyrədir: nota dəqiq səslənəndə borudakı halqa dolur
+• Hər simin öz rəngi var, hər notanın qrifdəki yeri, simi, barmağı və not yazısı göstərilir
 • Oyundan sonra məsləhət: hansı nota alçaq, hansı hündür çıxır
 • Çətin notalardan ayrıca dərs
 
@@ -54,7 +55,8 @@ Pitchy Bird is a game for children who have just started the violin. There are n
 
 HOW IT TEACHES
 • 38 lessons and an endless flight: open strings, finger exercises, scales, children's songs and easy classical pieces
-• Every note is shown on the fingerboard and the staff, with its string and finger
+• Teaches long bows: a ring fills while the note is in tune
+• Every string has its own colour, and every note is shown on the fingerboard and the staff, with its string and finger
 • Advice after each round: which notes were too low or too high
 • A lesson made of the notes your child misses most
 
