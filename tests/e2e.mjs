@@ -186,6 +186,7 @@ const scenarios = {
     await page.evaluate(() => { window.__mode = 'silent'; });
     await page.click('[data-tool="quiz"]');
     await page.click('#quizPlay');
+    await page.waitForFunction(() => document.body.dataset.target); // the microphone opens first
     await page.evaluate(() => { window.__mode = Number(document.body.dataset.target) + 12; });
     await page.waitForFunction(() => /⬇️ (Sol|Re|Lya) simində çal/.test(document.getElementById('verdict').textContent)); // right note, wrong octave
     await page.click('#sightHelp'); // the first one with help, the rest without
