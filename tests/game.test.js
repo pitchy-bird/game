@@ -87,6 +87,27 @@ test('practice opens a gate only after a long bow, which may be changed on the w
   assert.ok(!g.events.some((e) => e.type === 'help'));
 });
 
+test('practice never stops for a child who plays at once', () => {
+  for (const level of Object.keys(LEVELS))
+    for (const id of ['darp', 'twinkle'])
+      for (const lead of [0, 1.9, 3.3])
+        for (const width of [340, 520, 1400]) {
+          const g = new Game({ lesson: LESSONS.find((l) => l.id === id), level, practice: true, lead, width });
+          let aim = null;
+          let since = 0;
+          let slowest = Infinity;
+          while (!g.over && g.seconds < 400) {
+            if (g.target !== aim) { aim = g.target; since = 0; }
+            since += DT;
+            const listening = since < Math.max(0.5, lead);
+            g.update(DT, listening ? -1 : midiToFreq(aim.note), lead > 0 && listening);
+            slowest = Math.min(slowest, g.moved / DT / g.level.speed);
+          }
+          assert.ok(g.won && g.cleared === g.total, `${level} ${id} ${lead} ${width}`);
+          assert.ok(slowest > 0.6, `${level} ${id} ${lead} ${width}: ${slowest}`);
+        }
+});
+
 test('the next note but one is not enough to pass, a slip after a full bow does no harm', () => {
   for (const level of Object.keys(LEVELS)) {
     const wrong = new Game({ lesson: LESSONS[3], level }); // A for B, as a real player did

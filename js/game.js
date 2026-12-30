@@ -10,10 +10,13 @@ export const BIRD_R = 18;
 export const GATE_W = 70;
 const PRECISE = 0.8; // share of the ring that makes a gate precise: a short bow passes, but earns less
 const SETTLED = 0.3; // seconds in tune after which silence no longer makes the bird sink
-const WAIT_AT = BIRD_X + 70; // practice: a gate stops here until its note is played
+const OPEN_AT = BIRD_X + BIRD_R + 6; // practice: here a gate must be open
+const LEFT = BIRD_X - BIRD_R - GATE_W; // here a gate is behind the bird
+const BRAKE = 6; // practice: how softly a gate stops, per second
 const PRACTICE_BOW = 2.5; // seconds in tune that open a gate in practice
 const PROOF = 0.35; // practice: this much in one go before it counts (see `doubt`)
 const GLIDE = 1.5; // practice: an opened gate is passed a little faster
+const THINK = 0.6; // practice: seconds to find a note that is not played first
 const HELP_EVERY = 5; // seconds of waiting before the note is played again
 const GIVE_UP = 15;
 
@@ -21,7 +24,9 @@ const GIVE_UP = 15;
 const lean = (gate) => (gate.frames >= 12 ? gate.sum / gate.frames : null);
 
 export class Game {
-  constructor({ lesson, level = 'easy', practice = false, width = 800, random = Math.random }) {
+  /** lead: practice: seconds in which each note is played to the child before it is their turn. */
+  constructor({ lesson, level = 'easy', practice = false, lead = 0, width = 800, random = Math.random }) {
+    this.lead = Math.max(THINK, lead);
     this.lesson = lesson;
     this.levelName = level;
     this.leans = {}; // note → average cents in this round
@@ -48,8 +53,9 @@ export class Game {
     this.events = [];
     this.seconds = 0;
     this.waiting = false;
+    this.moved = 0; // how far the world moved in the last update
     this.rhythmic = !!lesson.beats?.some((b) => b !== lesson.beats[0]);
-    this.spawn(Math.min(BIRD_X + 620, Math.max(width * 0.75, BIRD_X + 320)));
+    this.spawn(practice ? LEFT + this.spacing : Math.min(BIRD_X + 620, Math.max(width * 0.75, BIRD_X + 320)));
   }
 
   get total() {
@@ -76,9 +82,19 @@ export class Game {
     return this.rhythmic ? 0.75 * Math.min(2, Math.max(1, 1 + (this.lesson.beats[i] - 1) * 0.5)) : 1;
   }
 
-  /** Distance to the next gate. Its note is played on the way there, so its own length decides. */
+  /**
+   * Distance to the next gate. Its note is played on the way there, so its own length decides.
+   * In practice it is just far enough to listen and then play one full bow without ever stopping.
+   */
   get spacing() {
-    return this.level.spacing * this.share(Math.min(this.spawned, this.total - 1));
+    const share = this.share(Math.min(this.spawned, this.total - 1));
+    return this.practice ? OPEN_AT - LEFT + this.speed / BRAKE + (this.lead + PRACTICE_BOW * share) * this.speed : this.level.spacing * share;
+  }
+
+  /** Practice: where a gate waits. It comes closer while its note sounds, so whoever plays keeps flying. */
+  stopFor(gate) {
+    const played = gate.inTune + (gate.run < PROOF ? gate.run : 0);
+    return OPEN_AT + Math.max(0, gate.need - played) * this.speed;
   }
 
   /** Endless flight slowly speeds up. */
@@ -127,16 +143,18 @@ export class Game {
     this.waiting = false;
     if (this.practice && aim) {
       if (earned) dx *= GLIDE;
-      else if (aim.waited < GIVE_UP && aim.x - dx < WAIT_AT) {
-        this.waiting = true;
-        dx = 0;
-        if (!hold && !right) { // never interrupts a child who is playing the note
+      else if (aim.waited < GIVE_UP) {
+        const room = Math.max(0, aim.x - this.stopFor(aim));
+        dx = Math.min(dx, room * (1 - Math.exp(-BRAKE * dt)));
+        this.waiting = !right && room < 10;
+        if (this.waiting && !hold) { // never interrupts a child who is playing the note
           const before = Math.floor(aim.waited / HELP_EVERY);
           aim.waited += dt;
           if (Math.floor(aim.waited / HELP_EVERY) > before && aim.waited < GIVE_UP) this.events.push({ type: 'help', note: aim.note });
         }
       }
     }
+    this.moved = dx;
     for (const g of this.gates) g.x -= dx;
     const last = this.gates[this.gates.length - 1];
     if (last && last.x < this.width) this.spawn(last.x + this.spacing);
@@ -158,7 +176,7 @@ export class Game {
           return;
         }
       }
-      if (g.x + GATE_W < BIRD_X - BIRD_R) {
+      if (g.x < LEFT) {
         g.done = true;
         this.passed++;
         if (!g.hit && !g.heard) this.streak = 0; // drifted through in silence: no harm, no points

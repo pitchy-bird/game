@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { detectPitch, detectNote, Ear, PitchTracker, gateFromNoise } from '../js/pitch.js';
+import { detectPitch, detectViolin, detectNote, Ear, PitchTracker, gateFromNoise } from '../js/pitch.js';
 import { EchoGuard, OwnNote } from '../js/echo.js';
 import { parseNote, midiToFreq, noteName, centsOff, fingering, staffPosition, setTuning, nearestOctave } from '../js/notes.js';
 
@@ -211,4 +211,26 @@ test('a note the app keeps sounding is taken out, and what is left is the child'
   const loud = listen((i) => own(i, 440, 0.09), later, note).heard;
   assert.ok(loud.filter((f) => f > 0).length < 60 * 0.25, String(loud.filter((f) => f > 0).length));
   assert.ok(loud.slice(20).every((f) => f < 0));
+});
+
+test('a low note whose fundamental the phone hardly hears is not taken for the higher octave', () => {
+  let seed = 3;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+  /** Twenty looks at one tone, 60 a second; `odd` is what the phone leaves of the odd overtones. */
+  const listen = (midi, odd, look) => {
+    const hz = midiToFreq(midi);
+    const all = Float32Array.from({ length: 2048 + 800 * 20 }, (_, i) => 0.01 * random() + [1, 1, 0.8, 0.6, 0.5, 0.4, 0.3, 0.2].reduce((sum, a, k) => sum + 0.1 * a * (k % 2 ? 1 : odd) * Math.sin((2 * Math.PI * hz * (k + 1) * i) / SR + k), 0));
+    const ear = new Ear();
+    return Array.from({ length: 20 }, (_, i) => look(all.slice(i * 800, i * 800 + 2048), ear));
+  };
+  for (const midi of [55, 57, 59, 60]) // the G string
+    for (const aim of [null, midi, 62]) {
+      const heard = listen(midi, 0.1, (buf, ear) => (aim === null ? detectViolin(buf, SR, { ear }) : detectNote(buf, SR, aim, { ear })));
+      assert.ok(heard.slice(5).every((f) => Math.abs(centsOff(f, midi)) < 20), `${midi} for ${aim}`);
+    }
+  assert.ok(centsOff(listen(55, 0.1, (buf) => detectPitch(buf, SR))[10], 55) > 1100); // what it looks like at first sight
+  for (const midi of [67, 69, 71, 72]) { // the same notes an octave higher stay there
+    const heard = listen(midi, 1, (buf, ear) => detectNote(buf, SR, midi - 12, { ear }));
+    assert.ok(heard.every((f) => Math.abs(centsOff(f, midi)) < 20), `${midi}`);
+  }
 });

@@ -11,6 +11,9 @@ export function rms(buf) {
   return Math.sqrt(s / buf.length);
 }
 
+const LOWEST = midiToFreq(STRINGS_MIDI[0]) * 0.95; // an untuned open G string
+const G_STRING_TOP = 290; // Hz
+const FADE = 0.9; // how much of the last moment still counts
 const ROUGH = 0.45;
 const MIXED = 0.3; // above this share a second string sounds along and shifts the reading
 const REST = 0.3; // share of the sound that must remain after a string is taken out
@@ -162,7 +165,7 @@ function remainder(buf, period) {
  * depends on the violin and the phone, so it is learned whenever the child plays the open string itself.
  */
 export class Ear {
-  constructor() { this.alone = {}; this.reset(null); }
+  constructor() { this.alone = {}; this.low = null; this.reset(null); }
 
   reset(string) { Object.assign(this, { string, odd: 0, even: 0, frames: 0 }); }
 
@@ -173,6 +176,29 @@ export class Ear {
     this.even = this.even * 0.87 + even;
     this.frames++;
     return Math.sqrt(this.even / this.odd);
+  }
+
+  /**
+   * Phones hardly hear the deepest notes of the G string: what is left sounds an octave higher.
+   * True when `freq` is really such a low note: its odd overtones still stand out from the sound around them.
+   * One moment may deceive, so the last few are added up and the longer the note, the less is needed.
+   */
+  isLow(buf, sampleRate, freq) {
+    const hz = freq / 2;
+    if (hz < LOWEST || hz > G_STRING_TOP) return false;
+    if (!this.low || Math.abs(centsOff(freq, this.low.midi)) > 70) this.low = { midi: freqToMidi(freq), odd: [0, 0, 0, 0], around: [0, 0, 0, 0], main: 0, frames: 0 };
+    const { odd, around } = this.low;
+    this.low.frames++;
+    this.low.main = this.low.main * FADE + Math.max(power(buf, sampleRate, freq), power(buf, sampleRate, freq * 2));
+    let found = 0;
+    const enough = 2.5 + 6.5 / (1 + this.low.frames / 6);
+    for (let i = 0; i < 4; i++) { // overtones 1, 3, 5 and 7
+      const k = i * 2 + 1;
+      odd[i] = odd[i] * FADE + power(buf, sampleRate, hz * k);
+      around[i] = around[i] * FADE + (power(buf, sampleRate, hz * (k - 0.5)) + power(buf, sampleRate, hz * (k + 0.5))) / 2;
+      if (odd[i] > around[i] * enough && odd[i] > this.low.main * 0.0008) found++;
+    }
+    return found >= 2;
   }
 
   /** An open string was heard alone, at `freq`. */
@@ -242,6 +268,27 @@ function alternates(buf, period) {
   return one > 0.12 ** 2 * sum && two < 0.4 * one;
 }
 
+/** Power of one frequency (Goertzel, with a Hann window). */
+function power(buf, sampleRate, hz) {
+  const turn = (2 * Math.PI * hz) / sampleRate;
+  const step = 2 * Math.cos(turn);
+  const fade = (2 * Math.PI) / (buf.length - 1);
+  let a = 0;
+  let b = 0;
+  for (let i = 0; i < buf.length; i++) {
+    const now = buf[i] * (1 - Math.cos(fade * i)) + step * a - b;
+    b = a;
+    a = now;
+  }
+  return a * a + b * b - step * a * b;
+}
+
+/** detectPitch for a violin: also right about the lowest notes. */
+export function detectViolin(buf, sampleRate, options) {
+  const freq = detectPitch(buf, sampleRate, options);
+  return freq > 0 && (options?.ear || new Ear()).isLow(buf, sampleRate, freq) ? freq / 2 : freq;
+}
+
 /** The open string may be a little out of tune: the period that removes the most, and what remains. */
 function tuneOut(buf, sampleRate, string) {
   let best = null;
@@ -270,6 +317,7 @@ export function detectNote(buf, sampleRate, midi, options = {}) {
     return plain;
   }
   if (level < (options.gate ?? 0.01)) return plain;
+  if (plain > 0 && !near && (options.ear || new Ear()).isLow(buf, sampleRate, plain)) return plain / 2;
   if (Math.abs(off - 1200) < 60 && alternates(buf, sampleRate / plain)) return plain / 2;
   const at = STRINGS_MIDI.indexOf(fingering(midi).string);
   // Third finger: the note is an octave above the lower open string, so both share all overtones.

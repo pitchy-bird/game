@@ -96,7 +96,8 @@ function begin() {
   renderer = renderer || new Renderer($('game'));
   renderer.reset();
   fit();
-  game = new Game({ lesson, level: settings.level, practice: settings.practice, width: renderer.width });
+  const lead = settings.listen && settings.tone !== 'always' ? PRACTICE_NOTE[settings.tone] + ECHO : 0;
+  game = new Game({ lesson, level: settings.level, practice: settings.practice, lead, width: renderer.width });
   lastTarget = null;
   const mode = settings.practice ? `practice ${settings.listen ? settings.tone : 'muted'}` : `game ${settings.listen ? 'listen' : 'muted'}`;
   trace = new Trace(`${VERSION} ${new Date().toTimeString().slice(0, 5)} ${lesson.id} ${settings.level} ${mode}${settings.anyOctave ? ' any-octave' : ''} A${settings.tuning}`, game.level.tolerance);
@@ -128,6 +129,7 @@ function fit() {
 }
 
 const PRACTICE_NOTE = { short: 1.4, long: 2.8 }; // seconds
+const ECHO = 0.5; // seconds after it in which the app does not listen yet
 
 /** Sounds the wanted note. In the game it is always short, because the gates do not wait. */
 function hear(midi) {
@@ -230,7 +232,7 @@ function hud(freq, listening) {
   let cents = null;
   if (freq > 0 && target) {
     cents = centsOff(freq, target.note);
-    hint = Math.abs(cents) <= game.level.tolerance ? t('great') : advice(cents, target.note);
+    hint = Math.abs(cents) <= game.level.tolerance ? t(target.inTune < target.need ? 'keep' : 'great') : advice(cents, target.note);
     if (Math.abs(cents) > game.level.tolerance && Math.abs(cents) < 100) hint += ` (${Math.round(Math.abs(cents))} ${t('cents')})`;
   }
   put('heard', freq > 0 ? label(freqToMidi(freq)) : '—');

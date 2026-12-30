@@ -79,7 +79,7 @@ export class Renderer {
     const W = this.width;
     c.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     const theme = THEMES[game.lesson.world] || THEMES.steps;
-    if (!game.waiting) this.travel += dt * game.speed;
+    this.travel += countdown > 0 ? dt * game.speed : game.moved;
     this.hurt = Math.max(0, this.hurt - dt);
     const { sky, cloud, far, near } = this.pictures(theme);
     this.stamp(sky, 0, 0);
